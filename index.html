@@ -1,0 +1,2354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cable Tag Studio</title>
+<style>
+:root{
+  --bg:#0e1116; --panel:#12171e; --line:#232b35; --line2:#2e3846;
+  --tx:#e6ecf3; --tx2:#93a1b3; --tx3:#657185;
+  --acc:#4da3ff; --acc2:#1d7fe0;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--tx);
+  font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+
+/* ---------- shell ---------- */
+#app{display:flex;flex-direction:column;height:100%}
+header{
+  display:flex;align-items:center;gap:14px;padding:10px 16px;
+  background:linear-gradient(180deg,#161c24,#11161d);border-bottom:1px solid var(--line);
+  flex:0 0 auto;
+}
+.logo{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+.logo svg{display:block}
+.logo b{color:var(--acc)}
+header .sub{color:var(--tx3);font-size:12px;border-left:1px solid var(--line2);padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .spacer{flex:1}
+main{flex:1;display:flex;min-height:0}
+
+/* ---------- panel ---------- */
+#panel{
+  width:334px;flex:0 0 334px;background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px;
+}
+#panel::-webkit-scrollbar{width:10px}
+#panel::-webkit-scrollbar-thumb{background:#242d38;border-radius:6px;border:3px solid var(--panel)}
+.grp{border-bottom:1px solid var(--line)}
+.grp>h3{
+  margin:0;padding:11px 14px;font-size:11px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--tx3);display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+}
+.grp>h3:hover{color:var(--tx2)}
+.grp>h3 .chev{margin-left:auto;transition:transform .15s;opacity:.6}
+.grp.closed>h3 .chev{transform:rotate(-90deg)}
+.grp.closed .body{display:none}
+.body{padding:2px 14px 14px}
+.row{margin:0 0 11px}
+.row.hide{display:none}
+.lab{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;font-size:12px;color:var(--tx2)}
+.lab .v{margin-left:auto;color:var(--tx);font-variant-numeric:tabular-nums;font-size:12px}
+.lab .v i{color:var(--tx3);font-style:normal;font-size:11px;margin-left:2px}
+input[type=text]{
+  width:100%;background:#0b0f14;border:1px solid var(--line2);border-radius:8px;
+  padding:8px 10px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+input[type=text]:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(77,163,255,.13)}
+select{
+  width:100%;background:#0b0f14;border:1px solid var(--line2);border-radius:8px;
+  padding:8px 10px;outline:none;cursor:pointer;
+}
+select:focus{border-color:var(--acc)}
+input[type=range]{
+  width:100%;height:18px;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer;margin:0;display:block;
+}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:#222b36;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:var(--acc);
+  margin-top:-5px;border:2px solid #0e1116;box-shadow:0 0 0 1px var(--acc);
+}
+input[type=range]::-moz-range-track{height:4px;background:#222b36;border-radius:3px}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid #0e1116}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.chk{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line2);
+  border-radius:7px;cursor:pointer;font-size:12px;color:var(--tx2);user-select:none;background:#0b0f14;
+}
+.chk:hover{border-color:#3c4757}
+.chk input{display:none}
+.chk .box{width:12px;height:12px;border:1.5px solid var(--tx3);border-radius:3px;position:relative;flex:0 0 auto}
+.chk.on{color:var(--tx);border-color:var(--acc);background:rgba(77,163,255,.10)}
+.chk.on .box{background:var(--acc);border-color:var(--acc)}
+.chk.on .box:after{content:"";position:absolute;left:3px;top:0;width:3px;height:7px;border:solid #0b0f14;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.seg{display:flex;background:#0b0f14;border:1px solid var(--line2);border-radius:8px;padding:3px;gap:3px}
+.seg button{
+  flex:1;background:transparent;border:0;border-radius:6px;padding:6px 4px;cursor:pointer;
+  color:var(--tx2);font-size:12px;transition:.13s;
+}
+.seg button:hover{color:var(--tx)}
+.seg button.on{background:var(--acc);color:#06101c;font-weight:600}
+.hint{font-size:11px;color:var(--tx3);margin-top:7px;line-height:1.45}
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.preset-grid button{
+  background:#0b0f14;border:1px solid var(--line2);border-radius:7px;padding:7px 8px;
+  cursor:pointer;font-size:12px;color:var(--tx2);text-align:left;transition:.13s;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.preset-grid button:hover{border-color:var(--acc);color:var(--tx)}
+.preset-grid button i{font-style:normal;color:var(--tx3);font-size:10.5px}
+
+/* ---------- stage ---------- */
+#stage{flex:1;position:relative;min-width:0;background:radial-gradient(ellipse at 50% 40%,#1a222c,#0b0e13 70%)}
+#gl{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:16px;top:14px;pointer-events:none;font-size:12px;color:var(--tx2)}
+#hud .dim{font-variant-numeric:tabular-nums;font-size:17px;color:var(--tx);font-weight:600;letter-spacing:.3px}
+#hud .sm{margin-top:3px;color:var(--tx3)}
+#toolbar{position:absolute;right:16px;top:14px;display:flex;gap:6px}
+.tbtn{
+  background:rgba(19,24,31,.86);border:1px solid var(--line2);border-radius:8px;padding:7px 11px;
+  cursor:pointer;color:var(--tx2);font-size:12px;transition:.13s;
+}
+.tbtn:hover{border-color:var(--acc);color:var(--tx)}
+.tbtn.on{border-color:var(--acc);color:var(--acc)}
+#stats{
+  position:absolute;left:16px;bottom:16px;background:rgba(15,19,25,.92);border:1px solid var(--line);
+  border-radius:var(--r);padding:11px 13px;min-width:224px;
+}
+#stats h4{margin:0 0 7px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}
+#stats .s{display:flex;justify-content:space-between;gap:16px;font-size:12px;padding:2px 0}
+#stats .s span:first-child{color:var(--tx3)}
+#stats .s span:last-child{font-variant-numeric:tabular-nums}
+#notes{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-width:352px}
+.note{font-size:12px;padding:7px 11px;border-radius:8px;border:1px solid;line-height:1.4}
+.note.warn{background:rgba(255,182,72,.10);border-color:rgba(255,182,72,.4);color:#ffcf8a}
+.note.ok{background:rgba(62,207,142,.09);border-color:rgba(62,207,142,.32);color:#8ae5bd}
+.note.bad{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.42);color:#ff9c9c}
+#busy{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(11,14,19,.42);font-size:13px;color:var(--tx2);
+}
+#busy.on{display:flex}
+.dl{
+  background:linear-gradient(180deg,var(--acc),var(--acc2));color:#04101d;border:0;border-radius:8px;
+  padding:8px 16px;font-weight:650;cursor:pointer;font-size:13px;box-shadow:0 2px 10px rgba(77,163,255,.28);
+}
+.dl:hover{filter:brightness(1.08)}
+.dl:active{transform:translateY(1px)}
+.ghost{background:#1a212a;border:1px solid var(--line2);border-radius:8px;padding:8px 13px;cursor:pointer;color:var(--tx2);font-size:13px}
+.ghost:hover{border-color:var(--acc);color:var(--tx)}
+/* ---------- copy-to-file dialog (shared viewer) ---------- */
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,9,13,.74);z-index:50;padding:20px}
+.modal.on{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:20px 22px;max-width:640px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.mbox h3{margin:0 0 8px;font-size:16px}
+.mbox p{margin:0 0 12px;color:var(--tx2);font-size:13px;line-height:1.5}
+.mbox ol{margin:0 0 12px;padding-left:20px;color:var(--tx2);font-size:13px;line-height:1.75}
+.mbox code{background:#0b0f14;border:1px solid var(--line2);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--tx)}
+#copyText{width:100%;height:112px;background:#0b0f14;border:1px solid var(--line2);border-radius:8px;color:var(--tx3);font:11px/1.45 Consolas,monospace;padding:8px;resize:vertical;outline:none}
+#copyText:focus{border-color:var(--acc)}
+.mtip{margin:12px 0 0!important;padding:9px 11px;background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.28);border-radius:8px;font-size:12px!important;color:var(--tx2)}
+.mfmt{display:flex;align-items:center;gap:10px;margin:0 0 13px}
+.mfmt>span{font-size:12px;color:var(--tx3)}
+.mfmt .seg{flex:1;max-width:280px}
+.mrow{display:flex;align-items:center;gap:10px;margin-top:13px}
+.msz{color:var(--tx3);font-size:12px;margin-left:auto;font-variant-numeric:tabular-nums}
+/* Shown only when scripting is off — e.g. the iOS Files/Quick Look preview,
+   which paints HTML but never runs it. Without this the page looks broken. */
+#nojs{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;
+  align-items:center;justify-content:center;padding:26px}
+#nojs .card{max-width:440px;border:1px solid var(--line2);border-radius:14px;
+  background:var(--panel);padding:22px 24px}
+#nojs h2{margin:0 0 10px;font-size:17px;color:var(--tx)}
+#nojs p{margin:0 0 11px;font-size:13.5px;line-height:1.55;color:var(--tx2)}
+#nojs b{color:var(--tx)}
+#nojs ol{margin:0;padding-left:19px;font-size:13.5px;line-height:1.7;color:var(--tx2)}
+.glfail{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  max-width:330px;text-align:center;font-size:13px;line-height:1.5;color:#ffcf8a;
+  background:rgba(255,182,72,.10);border:1px solid rgba(255,182,72,.4);
+  border-radius:10px;padding:14px 16px}
+@media (max-width:980px){
+  header .sub{display:none}
+  #panel{width:288px;flex-basis:288px}
+  #stats{display:none}
+}
+/* Narrow windows: stack the controls above the model instead of letting the
+   panel squeeze the viewport out of existence. */
+@media (max-width:720px){
+  main{flex-direction:column}
+  #panel{width:100%;flex:0 1 auto;max-height:45%;border-right:0;border-bottom:1px solid var(--line)}
+  #stage{flex:1 1 auto;min-height:260px}
+  #notes{left:12px;right:12px;max-width:none;bottom:12px;align-items:stretch}
+  header{padding:8px 12px;gap:8px}
+  .dl{padding:8px 12px}
+}
+</style>
+</head>
+<body>
+<noscript>
+  <div id="nojs"><div class="card">
+    <h2>This page needs JavaScript</h2>
+    <p>It is showing as blank because whatever opened it is <b>previewing</b> the
+       file rather than running it. On iPhone and iPad the Files app preview
+       (Quick Look) never runs scripts.</p>
+    <p><b>To use it on iPhone or iPad:</b></p>
+    <ol>
+      <li>Ask for the web link instead of the file — any link opens properly in Safari.</li>
+      <li>Or open this file on a computer, where double-clicking it works.</li>
+    </ol>
+  </div></div>
+</noscript>
+<div id="app">
+  <header>
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M14 4h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-6" stroke="#4da3ff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M11 9.5A4.5 4.5 0 1 0 11 15" stroke="#e6ecf3" stroke-width="2" stroke-linecap="round"/>
+        <rect x="14" y="7" width="4" height="1.6" rx=".8" fill="#e6ecf3"/>
+        <rect x="14" y="10.4" width="6" height="1.6" rx=".8" fill="#657185"/>
+      </svg>
+      <span>Cable Tag <b>Studio</b></span>
+    </div>
+    <div class="sub">Two&#8209;piece slide&#8209;lock cable labels &middot; exports print&#8209;ready STL</div>
+    <div class="spacer"></div>
+    <button class="ghost" id="btnShare">Copy link</button>
+    <button class="ghost" id="btnReset">Reset</button>
+    <button class="dl" id="btnStl">Download STL</button>
+  </header>
+  <main>
+    <aside id="panel"></aside>
+    <section id="stage">
+      <canvas id="gl"></canvas>
+      <div id="hud">
+        <div class="dim" id="hudDim">&nbsp;</div>
+        <div class="sm">Drag to orbit &middot; wheel to zoom &middot; right&#8209;drag to pan</div>
+      </div>
+      <div id="toolbar">
+        <button class="tbtn" data-view="iso">Iso</button>
+        <button class="tbtn" data-view="face">Face</button>
+        <button class="tbtn" data-view="edge">Edge</button>
+        <button class="tbtn" id="btnWire">Wireframe</button>
+      </div>
+      <div id="stats"></div>
+      <div id="notes"></div>
+      <div id="busy">building geometry&hellip;</div>
+    </section>
+  </main>
+</div>
+
+<div id="copyModal" class="modal">
+  <div class="mbox">
+    <h3>Save your model</h3>
+    <p id="copyWhy"></p>
+    <div class="mfmt">
+      <span>Format</span>
+      <div class="seg" id="copyFmt">
+        <button data-fmt="obj" class="on">OBJ &middot; smaller</button>
+        <button data-fmt="stl">STL</button>
+      </div>
+    </div>
+    <ol>
+      <li>Press <b>Copy</b> below.</li>
+      <li>Paste into any plain-text editor — Notepad, TextEdit, VS&nbsp;Code.</li>
+      <li>Save it as <code id="copyName">tag.obj</code>. In Notepad set
+          <i>Save as type</i> to <i>All files</i> so it keeps that ending.</li>
+      <li>Open that file in your slicer — Bambu&nbsp;Studio, Orca, Prusa and Cura
+          all read both formats.</li>
+    </ol>
+    <p class="mtip">Want a one-click download instead? Ask whoever sent you this
+      link for the standalone <code>index.html</code>. Opened from your own
+      computer it saves a <code>.stl</code> directly.</p>
+    <textarea id="copyText" readonly spellcheck="false"></textarea>
+    <div class="mrow">
+      <button class="dl" id="copyBtn">Copy</button>
+      <button class="ghost" id="copyClose">Close</button>
+      <span class="msz" id="copySize"></span>
+    </div>
+  </div>
+</div>
+<script>
+/* ---------- src/js/geom.js ---------- */
+/* ============================================================
+   geom.js — 2D geometry: arcs, the tag outline, polygon helpers,
+   simplification and triangulation (ear clipping with holes).
+   All units are millimetres. Points are [x, y].
+   ============================================================ */
+(function (root) {
+'use strict';
+
+var TAU = Math.PI * 2;
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function d2r(d) { return d * Math.PI / 180; }
+
+/* ---------- polygon basics ---------- */
+
+// Positive area => counter-clockwise.
+function area(p) {
+  var a = 0;
+  for (var i = 0, j = p.length - 1; i < p.length; j = i++) {
+    a += p[j][0] * p[i][1] - p[i][0] * p[j][1];
+  }
+  return a / 2;
+}
+
+function ccw(p) { return area(p) >= 0 ? p : p.slice().reverse(); }
+function cw(p) { return area(p) <= 0 ? p : p.slice().reverse(); }
+
+function bbox(p) {
+  var b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (var i = 0; i < p.length; i++) {
+    if (p[i][0] < b[0]) b[0] = p[i][0];
+    if (p[i][1] < b[1]) b[1] = p[i][1];
+    if (p[i][0] > b[2]) b[2] = p[i][0];
+    if (p[i][1] > b[3]) b[3] = p[i][1];
+  }
+  return b;
+}
+
+function pointInPoly(pt, poly) {
+  var x = pt[0], y = pt[1], inside = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// Drop consecutive duplicates (and the closing duplicate) from a ring.
+function dedupe(pts, eps) {
+  eps = eps || 1e-7;
+  var out = [];
+  for (var i = 0; i < pts.length; i++) {
+    var p = pts[i];
+    if (out.length) {
+      var q = out[out.length - 1];
+      if (Math.abs(p[0] - q[0]) < eps && Math.abs(p[1] - q[1]) < eps) continue;
+    }
+    out.push(p);
+  }
+  while (out.length > 1) {
+    var a = out[0], b = out[out.length - 1];
+    if (Math.abs(a[0] - b[0]) < eps && Math.abs(a[1] - b[1]) < eps) out.pop(); else break;
+  }
+  return out;
+}
+
+// Douglas–Peucker on a closed ring.
+function simplifyRing(ring, tol) {
+  if (ring.length < 5) return ring;
+  var keep = new Uint8Array(ring.length);
+  keep[0] = 1;
+  // Anchor the second point at the vertex furthest from ring[0] so the
+  // recursion covers the whole loop.
+  var far = 0, fd = -1;
+  for (var i = 1; i < ring.length; i++) {
+    var dx = ring[i][0] - ring[0][0], dy = ring[i][1] - ring[0][1];
+    var d = dx * dx + dy * dy;
+    if (d > fd) { fd = d; far = i; }
+  }
+  keep[far] = 1;
+  dp(ring, 0, far, tol, keep);
+  dp(ring, far, ring.length, tol, keep); // wraps back to index 0
+
+  var out = [];
+  for (var k = 0; k < ring.length; k++) if (keep[k]) out.push(ring[k]);
+  return out.length >= 3 ? out : ring;
+}
+
+function dp(ring, lo, hi, tol, keep) {
+  var n = ring.length;
+  var a = ring[lo % n], b = ring[hi % n];
+  if (hi - lo < 2) return;
+  var ax = a[0], ay = a[1], bx = b[0], by = b[1];
+  var vx = bx - ax, vy = by - ay;
+  var len = Math.hypot(vx, vy);
+  var best = -1, bi = -1;
+  for (var i = lo + 1; i < hi; i++) {
+    var p = ring[i % n], d;
+    if (len < 1e-12) {
+      d = Math.hypot(p[0] - ax, p[1] - ay);
+    } else {
+      d = Math.abs(vx * (ay - p[1]) - (ax - p[0]) * vy) / len;
+    }
+    if (d > best) { best = d; bi = i; }
+  }
+  if (best > tol && bi > lo) {
+    keep[bi % n] = 1;
+    dp(ring, lo, bi, tol, keep);
+    dp(ring, bi, hi, tol, keep);
+  }
+}
+
+/* ---------- arcs ---------- */
+
+// Append an arc sweeping from a0 to a1 (signed). Endpoints included.
+function arc(out, cx, cy, r, a0, a1, tol) {
+  tol = tol || 0.06;                       // max chord deviation, mm
+  var sweep = a1 - a0;
+  var n = 2;
+  if (r > 1e-6) {
+    var step = 2 * Math.acos(clamp(1 - tol / r, -1, 1));
+    n = Math.max(2, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3)));
+  }
+  n = Math.min(n, 512);
+  for (var i = 0; i <= n; i++) {
+    var a = a0 + sweep * (i / n);
+    out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+}
+
+/* ============================================================
+   The sleeve footprint — shared by both pieces.
+
+   A long lozenge with scalloped long edges and square ends:
+
+        _/‾\__/‾\__/‾\__/‾\_
+       |                     |     <- ends are flat, so the dovetail
+       |_   __   __   __   _ |        runs straight out of both faces
+         \_/  \_/  \_/  \_/
+
+   X runs along the cable, Y across it, and the whole thing is extruded
+   upward in Z. Both long edges scallop in phase, so the waists line up
+   the way they do on the original.
+   ============================================================ */
+function buildOutline(P) {
+  var L = P.length;
+  // The dovetail has to open on the flat part of each end face and keep
+  // some plate either side of it, so the footprint has a floor.
+  var slotHalf = P.slotHalf;
+  var hwMin = slotHalf + 1.2;
+  var W = Math.max(P.width, 2 * hwMin);
+  var widthClamped = P.width < W - 1e-6;
+  var hw = W / 2;
+
+  var R = clamp(P.endR, 0, Math.min(hw * 0.92, L * 0.35, hw - (slotHalf + 0.4)));
+  var endClamped = P.endR > R + 1e-6;
+
+  var nW = Math.max(0, Math.round(P.waveCount));
+  var xa = -L / 2 + R, xb = L / 2 - R;
+  var span = Math.max(0.001, xb - xa);
+
+  // Never let a waist bite into the dovetail plus its side walls.
+  var ampMax = Math.max(0, hw - hwMin);
+  var A = clamp(P.waveAmp, 0, ampMax);
+  var ampClamped = P.waveAmp > A + 1e-6;
+  if (nW === 0) A = 0;
+
+  function wave(x) {
+    if (nW <= 0 || A <= 0) return 0;
+    return (1 - Math.cos(TAU * (x - xa) * nW / span)) / 2;
+  }
+
+  var steps = Math.max(40, nW * 30);
+  var pts = [];
+  // bottom edge, running +X
+  for (var i = 0; i <= steps; i++) {
+    var x = xa + span * i / steps;
+    pts.push([x, -hw + A * wave(x)]);
+  }
+  arc(pts, xb, -hw + R, R, -Math.PI / 2, 0);      // bottom-right corner
+  arc(pts, xb,  hw - R, R, 0, Math.PI / 2);        // top-right corner
+  // top edge, running -X
+  for (var j = steps; j >= 0; j--) {
+    var x2 = xa + span * j / steps;
+    pts.push([x2, hw - A * wave(x2)]);
+  }
+  arc(pts, xa,  hw - R, R, Math.PI / 2, Math.PI);  // top-left corner
+  arc(pts, xa, -hw + R, R, Math.PI, Math.PI * 1.5);// bottom-left corner
+
+  return {
+    poly: ccw(dedupe(pts)),
+    L: L, W: W, hw: hw, endR: R, amp: A, waves: nW,
+    // Straight part of each end face — the dovetail must open inside this.
+    endHalf: hw - R,
+    waist: W - 2 * A,
+    ampClamped: ampClamped,
+    widthClamped: widthClamped,
+    endClamped: endClamped
+  };
+}
+
+/* Clip a polygon against the half-plane y >= c (or y <= c). The footprint
+   is always wider than the dovetail, so this returns a single ring. */
+function clipY(poly, c, keepAbove) {
+  var out = [];
+  var n = poly.length;
+  for (var i = 0; i < n; i++) {
+    var A = poly[i], B = poly[(i + 1) % n];
+    var ain = keepAbove ? (A[1] >= c) : (A[1] <= c);
+    var bin = keepAbove ? (B[1] >= c) : (B[1] <= c);
+    if (ain) out.push(A);
+    if (ain !== bin) {
+      var t = (c - A[1]) / (B[1] - A[1]);
+      out.push([A[0] + t * (B[0] - A[0]), c]);
+    }
+  }
+  return dedupe(out);
+}
+
+/* ============================================================
+   Triangulation: ear clipping, with holes bridged into the outer ring.
+   Returns a flat array of triangles as [x,y] point triples.
+   ============================================================ */
+
+function cross3(a, b, c) {
+  return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+}
+
+function inTriangle(p, a, b, c) {
+  var e = -1e-12;
+  var d1 = (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
+  var d2 = (p[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (p[1] - c[1]);
+  var d3 = (p[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (p[1] - a[1]);
+  var neg = (d1 < e) || (d2 < e) || (d3 < e);
+  var pos = (d1 > -e) || (d2 > -e) || (d3 > -e);
+  return !(neg && pos);
+}
+
+function triangulate(outer, holes) {
+  var ring = ccw(dedupe(outer));
+  if (ring.length < 3) return [];
+  if (holes && holes.length) {
+    var hs = holes.map(function (hh) { return cw(dedupe(hh)); })
+                  .filter(function (hh) { return hh.length >= 3; });
+    // Bridge right-most first; that keeps each bridge outside the ones after it.
+    hs.sort(function (a, b) { return bbox(b)[2] - bbox(a)[2]; });
+    for (var i = 0; i < hs.length; i++) ring = bridgeHole(ring, hs[i]);
+  }
+  return earClip(ring);
+}
+
+// Splice one hole into the outer ring with a two-sided bridge.
+function bridgeHole(outer, hole) {
+  var mi = 0;
+  for (var i = 1; i < hole.length; i++) if (hole[i][0] > hole[mi][0]) mi = i;
+  var M = hole[mi];
+
+  var best = null;
+  for (var pass = 0; pass < 2 && !best; pass++) {
+    var my = M[1] + (pass ? 1e-9 : 0);
+    for (var k = 0; k < outer.length; k++) {
+      var A = outer[k], B = outer[(k + 1) % outer.length];
+      if ((A[1] > my) === (B[1] > my)) continue;
+      var t = (my - A[1]) / (B[1] - A[1]);
+      var x = A[0] + t * (B[0] - A[0]);
+      if (x < M[0]) continue;
+      if (!best || x < best.x) best = { x: x, k: k };
+    }
+  }
+  if (!best) return outer;   // degenerate; leave the hole un-bridged
+
+  var A2 = outer[best.k], B2 = outer[(best.k + 1) % outer.length];
+  var pIdx = (A2[0] > B2[0]) ? best.k : (best.k + 1) % outer.length;
+  var I = [best.x, M[1]];
+
+  // If any reflex vertex of the outer ring falls inside triangle(M, I, P),
+  // that vertex is the one actually visible from M.
+  var P = outer[pIdx];
+  var bestAng = Infinity, bestIdx = pIdx;
+  for (var j = 0; j < outer.length; j++) {
+    if (j === pIdx) continue;
+    var R = outer[j];
+    if (R[0] < M[0]) continue;
+    var prev = outer[(j - 1 + outer.length) % outer.length];
+    var next = outer[(j + 1) % outer.length];
+    if (cross3(prev, R, next) >= 0) continue;      // convex, cannot block
+    if (!inTriangle(R, M, I, P)) continue;
+    var ang = Math.abs(R[1] - M[1]) / Math.max(1e-9, Math.hypot(R[0] - M[0], R[1] - M[1]));
+    var dist = Math.hypot(R[0] - M[0], R[1] - M[1]);
+    var score = ang + dist * 1e-6;
+    if (score < bestAng) { bestAng = score; bestIdx = j; }
+  }
+  pIdx = bestIdx;
+
+  var ins = [];
+  for (var q = 0; q <= hole.length; q++) ins.push(hole[(mi + q) % hole.length]);
+  ins.push(outer[pIdx]);
+  return outer.slice(0, pIdx + 1).concat(ins, outer.slice(pIdx + 1));
+}
+
+function earClip(V) {
+  var tris = [];
+  var n0 = V.length;
+  var guard = 0, maxGuard = n0 * 3 + 64;
+  var start = 0;
+  V = V.slice();
+
+  while (V.length > 3 && guard++ < maxGuard) {
+    var n = V.length, clipped = false;
+    for (var s = 0; s < n; s++) {
+      var i = (start + s) % n;
+      var a = V[(i - 1 + n) % n], b = V[i], c = V[(i + 1) % n];
+      if (cross3(a, b, c) <= 0) continue;               // reflex or degenerate
+
+      var minx = Math.min(a[0], b[0], c[0]), maxx = Math.max(a[0], b[0], c[0]);
+      var miny = Math.min(a[1], b[1], c[1]), maxy = Math.max(a[1], b[1], c[1]);
+      var ok = true;
+      for (var j = 0; j < n; j++) {
+        var p = V[j];
+        if (p === a || p === b || p === c) continue;
+        if (p[0] < minx || p[0] > maxx || p[1] < miny || p[1] > maxy) continue;
+        if (inTriangle(p, a, b, c)) { ok = false; break; }
+      }
+      if (!ok) continue;
+
+      tris.push(a, b, c);
+      V.splice(i, 1);
+      start = i % Math.max(1, V.length);
+      clipped = true;
+      break;
+    }
+    if (!clipped) {
+      // Stuck on a degenerate ring — drop a vertex so we always terminate.
+      var m = V.length;
+      tris.push(V[m - 1], V[0], V[1]);
+      V.splice(0, 1);
+      start = 0;
+    }
+  }
+  if (V.length === 3) tris.push(V[0], V[1], V[2]);
+  return tris;
+}
+
+/* ---------- contour nesting (outer / hole / island / ...) ---------- */
+
+// Build a forest from a flat list of disjoint rings. Each node gets a depth;
+// even depth is solid, odd depth is a hole. Windings are normalised.
+function nestContours(rings) {
+  var items = rings.map(function (r) { return { ring: r, depth: 0, kids: [], parent: -1 }; });
+  for (var i = 0; i < items.length; i++) {
+    for (var j = 0; j < items.length; j++) {
+      if (i === j) continue;
+      if (pointInPoly(items[i].ring[0], items[j].ring)) items[i].depth++;
+    }
+  }
+  for (var a = 0; a < items.length; a++) {
+    var bestD = -1, bestI = -1;
+    for (var b = 0; b < items.length; b++) {
+      if (a === b) continue;
+      if (items[b].depth === items[a].depth - 1 && pointInPoly(items[a].ring[0], items[b].ring)) {
+        if (items[b].depth > bestD) { bestD = items[b].depth; bestI = b; }
+      }
+    }
+    items[a].parent = bestI;
+    if (bestI >= 0) items[bestI].kids.push(a);
+  }
+  for (var k = 0; k < items.length; k++) {
+    items[k].ring = (items[k].depth % 2 === 0) ? ccw(items[k].ring) : cw(items[k].ring);
+  }
+  var roots = [];
+  for (var m = 0; m < items.length; m++) if (items[m].parent < 0) roots.push(m);
+  return { items: items, roots: roots };
+}
+
+root.Geom = {
+  TAU: TAU, clamp: clamp, d2r: d2r,
+  area: area, ccw: ccw, cw: cw, bbox: bbox, pointInPoly: pointInPoly,
+  dedupe: dedupe, simplifyRing: simplifyRing, arc: arc,
+  buildOutline: buildOutline, clipY: clipY,
+  triangulate: triangulate, nestContours: nestContours
+};
+})(window);
+
+/* ---------- src/js/text.js ---------- */
+/* ============================================================
+   text.js — turn a string into real 2D outlines.
+
+   Canvas has no API for glyph outlines, so we render the text to an
+   offscreen bitmap and trace the anti-aliased alpha channel with marching
+   squares at the 50% threshold. Sub-pixel interpolation plus Douglas–Peucker
+   gives smooth contours (a few hundredths of a millimetre off the true
+   outline), which is well below what a 0.4 mm nozzle can resolve.
+   ============================================================ */
+(function (root) {
+'use strict';
+
+var G = root.Geom;
+
+/* ---------- marching squares ---------- */
+
+// Segment tables, indexed by the four-corner mask. Corner 0 = (x,y),
+// 1 = (x+1,y), 2 = (x+1,y+1), 3 = (x,y+1). Edge 0 = 0-1, 1 = 1-2,
+// 2 = 3-2, 3 = 0-3. Directions keep the filled side on the left, with
+// +y treated as up (the field is built flipped, see rasterText).
+var MS = {
+  1:  [[0, 3]], 2:  [[1, 0]], 4:  [[2, 1]], 8:  [[3, 2]],
+  14: [[3, 0]], 13: [[0, 1]], 11: [[1, 2]], 7:  [[2, 3]],
+  3:  [[1, 3]], 12: [[3, 1]], 6:  [[2, 0]], 9:  [[0, 2]]
+};
+
+function contours(field, W, H, iso) {
+  var segs = [];
+  var v = [0, 0, 0, 0];
+
+  for (var y = 0; y < H - 1; y++) {
+    for (var x = 0; x < W - 1; x++) {
+      var v0 = field[y * W + x];
+      var v1 = field[y * W + x + 1];
+      var v2 = field[(y + 1) * W + x + 1];
+      var v3 = field[(y + 1) * W + x];
+      var idx = (v0 > iso ? 1 : 0) | (v1 > iso ? 2 : 0) | (v2 > iso ? 4 : 0) | (v3 > iso ? 8 : 0);
+      if (idx === 0 || idx === 15) continue;
+
+      var list;
+      if (idx === 5) {
+        list = ((v0 + v1 + v2 + v3) / 4 > iso) ? [[0, 1], [2, 3]] : [[0, 3], [2, 1]];
+      } else if (idx === 10) {
+        list = ((v0 + v1 + v2 + v3) / 4 > iso) ? [[3, 0], [1, 2]] : [[1, 0], [3, 2]];
+      } else {
+        list = MS[idx];
+      }
+      if (!list) continue;
+
+      v[0] = v0; v[1] = v1; v[2] = v2; v[3] = v3;
+      for (var s = 0; s < list.length; s++) {
+        segs.push(edgePt(x, y, list[s][0], v, iso));
+        segs.push(edgePt(x, y, list[s][1], v, iso));
+      }
+    }
+  }
+  return linkSegments(segs);
+}
+
+function edgePt(x, y, e, v, iso) {
+  var t;
+  switch (e) {
+    case 0: t = frac(v[0], v[1], iso); return [x + t, y];
+    case 1: t = frac(v[1], v[2], iso); return [x + 1, y + t];
+    case 2: t = frac(v[3], v[2], iso); return [x + t, y + 1];
+    default: t = frac(v[0], v[3], iso); return [x, y + t];
+  }
+}
+
+function frac(a, b, iso) {
+  var d = b - a;
+  if (Math.abs(d) < 1e-12) return 0.5;
+  return G.clamp((iso - a) / d, 0, 1);
+}
+
+function key(p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }
+
+// Walk the directed segments into closed rings.
+function linkSegments(segs) {
+  var from = new Map();
+  for (var i = 0; i < segs.length; i += 2) {
+    var k = key(segs[i]);
+    if (!from.has(k)) from.set(k, []);
+    from.get(k).push(i);
+  }
+  var used = new Uint8Array(segs.length / 2);
+  var rings = [];
+
+  for (var s = 0; s < segs.length; s += 2) {
+    if (used[s / 2]) continue;
+    var ring = [];
+    var cur = s;
+    var guard = 0;
+    while (cur !== undefined && !used[cur / 2] && guard++ < segs.length) {
+      used[cur / 2] = 1;
+      ring.push(segs[cur]);
+      var nk = key(segs[cur + 1]);
+      var cand = from.get(nk);
+      cur = undefined;
+      if (cand) {
+        for (var c = 0; c < cand.length; c++) {
+          if (!used[cand[c] / 2]) { cur = cand[c]; break; }
+        }
+      }
+    }
+    if (ring.length >= 3) rings.push(ring);
+  }
+  return rings;
+}
+
+/* ---------- rasterising ---------- */
+
+function fontString(o, px) {
+  return (o.italic ? 'italic ' : '') + (o.bold ? '700 ' : '400 ') + px + 'px ' + o.family;
+}
+
+function lineWidth(ctx, text, track) {
+  if (Math.abs(track) < 1e-4) return ctx.measureText(text).width;
+  var w = 0;
+  for (var i = 0; i < text.length; i++) w += ctx.measureText(text[i]).width + track;
+  return Math.max(0, w - track);
+}
+
+function drawTextLine(ctx, text, x, y, track) {
+  if (Math.abs(track) < 1e-4) { ctx.fillText(text, x, y); return; }
+  var cx = x;
+  for (var i = 0; i < text.length; i++) {
+    ctx.fillText(text[i], cx, y);
+    cx += ctx.measureText(text[i]).width + track;
+  }
+}
+
+var _cv = null;
+function scratch() {
+  if (!_cv) _cv = document.createElement('canvas');
+  return _cv;
+}
+
+/* Render lines and return the flipped alpha field plus the ink bounds. */
+function rasterText(lines, opts, scale) {
+  var px = Math.max(8, Math.round(opts.sizeMM * scale));
+  var track = opts.trackingMM * scale;
+  var lineH = px * (opts.lineGap || 1.24);
+  var pad = Math.ceil(px * 0.4) + 6;
+
+  var cv = scratch();
+  var ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.font = fontString(opts, px);
+
+  var widths = lines.map(function (t) { return lineWidth(ctx, t, track); });
+  var maxW = Math.max.apply(null, widths.concat([1]));
+
+  var W = Math.min(4096, Math.ceil(maxW) + pad * 2);
+  var H = Math.min(4096, Math.ceil(lineH * lines.length) + pad * 2);
+  cv.width = W; cv.height = H;
+
+  ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = fontString(opts, px);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  for (var i = 0; i < lines.length; i++) {
+    var x = pad + (maxW - widths[i]) / 2;
+    var y = pad + lineH * (i + 0.5);
+    drawTextLine(ctx, lines[i], x, y, track);
+  }
+
+  var data = ctx.getImageData(0, 0, W, H).data;
+  var field = new Float32Array(W * H);
+  var ix0 = W, iy0 = H, ix1 = -1, iy1 = -1;
+  for (var fy = 0; fy < H; fy++) {
+    var srcRow = (H - 1 - fy) * W;          // flip so +y is up
+    var dstRow = fy * W;
+    for (var fx = 0; fx < W; fx++) {
+      var a = data[(srcRow + fx) * 4 + 3] / 255;
+      field[dstRow + fx] = a;
+      if (a > 0.5) {
+        if (fx < ix0) ix0 = fx;
+        if (fx > ix1) ix1 = fx;
+        if (fy < iy0) iy0 = fy;
+        if (fy > iy1) iy1 = fy;
+      }
+    }
+  }
+  return { field: field, W: W, H: H, ink: (ix1 < 0 ? null : [ix0, iy0, ix1, iy1]) };
+}
+
+/* ============================================================
+   Public: build text outlines in millimetres, fitted into a box.
+
+   box = { x0, y0, x1, y1 } on the plate face.
+   Returns { rings, width, height, scaleUsed } with rings centred in the box,
+   or null when there is nothing to draw.
+   ============================================================ */
+function buildTextRings(lines, opts, box) {
+  lines = lines.filter(function (t) { return t && t.trim().length; });
+  if (!lines.length) return null;
+
+  var scale = G.clamp(120 / Math.max(1.5, opts.sizeMM), 6, 48);   // px per mm
+  var r = rasterText(lines, opts, scale);
+  if (!r.ink) return null;
+
+  var inkW = (r.ink[2] - r.ink[0] + 1) / scale;
+  var inkH = (r.ink[3] - r.ink[1] + 1) / scale;
+  var boxW = box.x1 - box.x0, boxH = box.y1 - box.y0;
+
+  // Always shrink to fit; only grow when auto-fit is on.
+  var fit = Math.min(boxW / inkW, boxH / inkH);
+  if (!opts.autoFit) fit = Math.min(1, fit);
+  if (!isFinite(fit) || fit <= 0) return null;
+
+  // Re-render at the fitted size so the raster resolution stays honest.
+  if (Math.abs(fit - 1) > 0.02) {
+    var opts2 = Object.assign({}, opts, { sizeMM: opts.sizeMM * fit });
+    scale = G.clamp(120 / Math.max(1.5, opts2.sizeMM), 6, 48);
+    var r2 = rasterText(lines, opts2, scale);
+    if (r2.ink) {
+      r = r2;
+      inkW = (r.ink[2] - r.ink[0] + 1) / scale;
+      inkH = (r.ink[3] - r.ink[1] + 1) / scale;
+      // A second, tiny correction keeps it inside the box after re-rasterising.
+      var fit2 = Math.min(boxW / inkW, boxH / inkH);
+      if (fit2 < 1) { inkW *= fit2; inkH *= fit2; }
+      else fit2 = 1;
+      r.post = fit2;
+    }
+  }
+  var post = r.post || 1;
+
+  var raw = contours(r.field, r.W, r.H, 0.5);
+  if (!raw.length) return null;
+
+  var cx = (r.ink[0] + r.ink[2] + 1) / 2;
+  var cy = (r.ink[1] + r.ink[3] + 1) / 2;
+  var ox = (box.x0 + box.x1) / 2;
+  var oy = (box.y0 + box.y1) / 2;
+  var tolPx = 0.5;
+
+  var rings = [];
+  for (var i = 0; i < raw.length; i++) {
+    var ring = G.simplifyRing(G.dedupe(raw[i]), tolPx);
+    if (ring.length < 3) continue;
+    var mm = new Array(ring.length);
+    for (var j = 0; j < ring.length; j++) {
+      mm[j] = [ox + (ring[j][0] - cx) / scale * post,
+               oy + (ring[j][1] - cy) / scale * post];
+    }
+    if (Math.abs(G.area(mm)) < 0.004) continue;   // specks smaller than a nozzle
+    rings.push(mm);
+  }
+  if (!rings.length) return null;
+
+  return { rings: rings, width: inkW, height: inkH, scaleUsed: scale };
+}
+
+root.TextGeom = { buildTextRings: buildTextRings, contours: contours };
+})(window);
+
+/* ---------- src/js/mesh.js ---------- */
+/* ============================================================
+   mesh.js — build the two pieces and write binary/ASCII STL.
+
+   The pair is a sliding dovetail, modelled on the reference part:
+
+     LABEL PLATE                        (prints text-up, slot down)
+       +-------------------------+
+       |   B E D R O O M  L A M P|      raised text
+       |        _____            |
+       |   \___/     \___/       |      dovetail slot, wider at the top,
+       +---'             '-------+      with a domed roof for the cable
+
+     BASE RAIL                          (prints rib-up)
+              ___                       cable drops into the cradle,
+       ______/ u \______              u = half-round cradle
+       |                 |              rib is a dovetail: narrow at the
+       +-----------------+              bottom, wide at the top
+
+   Slide the plate on from either end and the rib cannot lift out.
+   Together the cradle and the domed roof close a round bore on the cable.
+
+   X runs along the cable, Y across it, Z is the print direction.
+   ============================================================ */
+(function (root) {
+'use strict';
+
+var G = root.Geom;
+
+/* ---------- mesh accumulator ---------- */
+
+function Mesh() { this.p = []; }
+
+Mesh.prototype.tri = function (ax, ay, az, bx, by, bz, cx, cy, cz) {
+  this.p.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+};
+
+Mesh.prototype.quad = function (a, b, c, d) {
+  this.tri(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  this.tri(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+};
+
+// Cap a polygon (with holes) at height z. `up` picks the normal direction.
+Mesh.prototype.cap = function (outer, holes, z, up) {
+  var t = G.triangulate(outer, holes);
+  for (var i = 0; i < t.length; i += 3) {
+    var a = t[i], b = t[i + 1], c = t[i + 2];
+    if (up) this.tri(a[0], a[1], z, b[0], b[1], z, c[0], c[1], z);
+    else    this.tri(c[0], c[1], z, b[0], b[1], z, a[0], a[1], z);
+  }
+};
+
+// A flat face lying in a YZ plane at x. `plus` points the normal at +X.
+Mesh.prototype.planeYZ = function (poly, x, plus) {
+  var t = G.triangulate(poly, []);
+  for (var i = 0; i < t.length; i += 3) {
+    var a = t[i], b = t[i + 1], c = t[i + 2];
+    if (plus) this.tri(x, a[0], a[1], x, b[0], b[1], x, c[0], c[1]);
+    else      this.tri(x, c[0], c[1], x, b[0], b[1], x, a[0], a[1]);
+  }
+};
+
+// Vertical wall along a ring, between zLow and zHigh.
+// A counter-clockwise ring faces outward; `flip` reverses that.
+Mesh.prototype.wall = function (ring, zLow, zHigh, flip) {
+  for (var i = 0, n = ring.length; i < n; i++) {
+    var p = ring[i], q = ring[(i + 1) % n];
+    if (flip) {
+      this.tri(p[0], p[1], zLow, q[0], q[1], zHigh, q[0], q[1], zLow);
+      this.tri(p[0], p[1], zLow, p[0], p[1], zHigh, q[0], q[1], zHigh);
+    } else {
+      this.tri(p[0], p[1], zLow, q[0], q[1], zLow, q[0], q[1], zHigh);
+      this.tri(p[0], p[1], zLow, q[0], q[1], zHigh, p[0], p[1], zHigh);
+    }
+  }
+};
+
+// Same, but skips the two end-face edges — those carry the dovetail opening
+// and are built as YZ faces instead.
+Mesh.prototype.wallSides = function (ring, L2, zLow, zHigh) {
+  for (var i = 0, n = ring.length; i < n; i++) {
+    var p = ring[i], q = ring[(i + 1) % n];
+    var onEnd = (Math.abs(p[0] - L2) < 1e-6 && Math.abs(q[0] - L2) < 1e-6) ||
+                (Math.abs(p[0] + L2) < 1e-6 && Math.abs(q[0] + L2) < 1e-6);
+    if (onEnd) continue;
+    this.tri(p[0], p[1], zLow, q[0], q[1], zLow, q[0], q[1], zHigh);
+    this.tri(p[0], p[1], zLow, q[0], q[1], zHigh, p[0], p[1], zHigh);
+  }
+};
+
+Mesh.prototype.count = function () { return this.p.length / 9; };
+
+Mesh.prototype.volume = function () {
+  var p = this.p, v = 0;
+  for (var i = 0; i < p.length; i += 9) {
+    var ax = p[i],   ay = p[i + 1], az = p[i + 2];
+    var bx = p[i + 3], by = p[i + 4], bz = p[i + 5];
+    var cx = p[i + 6], cy = p[i + 7], cz = p[i + 8];
+    v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
+  }
+  return Math.abs(v) / 6;
+};
+
+Mesh.prototype.bounds = function () {
+  var p = this.p;
+  var b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (var i = 0; i < p.length; i += 3) {
+    for (var k = 0; k < 3; k++) {
+      if (p[i + k] < b[k]) b[k] = p[i + k];
+      if (p[i + k] > b[k + 3]) b[k + 3] = p[i + k];
+    }
+  }
+  return b;
+};
+
+Mesh.prototype.append = function (src, dx, dy, dz) {
+  var p = src.p;
+  for (var i = 0; i < p.length; i += 3) {
+    this.p.push(p[i] + dx, p[i + 1] + dy, p[i + 2] + dz);
+  }
+};
+
+// Interleaved position + flat normal buffer for the viewer.
+Mesh.prototype.toBuffers = function () {
+  var p = this.p, n = p.length / 9;
+  var pos = new Float32Array(p.length);
+  var nor = new Float32Array(p.length);
+  for (var i = 0, o = 0; i < n; i++, o += 9) {
+    var ax = p[o], ay = p[o + 1], az = p[o + 2];
+    var ux = p[o + 3] - ax, uy = p[o + 4] - ay, uz = p[o + 5] - az;
+    var vx = p[o + 6] - ax, vy = p[o + 7] - ay, vz = p[o + 8] - az;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    for (var k = 0; k < 9; k++) pos[o + k] = p[o + k];
+    for (var j = 0; j < 3; j++) { nor[o + j * 3] = nx; nor[o + j * 3 + 1] = ny; nor[o + j * 3 + 2] = nz; }
+  }
+  return { pos: pos, nor: nor, tris: n };
+};
+
+/* ---------- full-length strips ---------- */
+
+/* A ruled band at y = sign*w running the whole length. The base winding
+   faces -Y for sign=+1 (i.e. inward, toward the channel); `outward`
+   flips it for the outside of the rib. */
+function yBand(m, L2, a, b, sign, outward) {
+  var p1 = [-L2, sign * a.w, a.z], p2 = [L2, sign * a.w, a.z];
+  var p3 = [ L2, sign * b.w, b.z], p4 = [-L2, sign * b.w, b.z];
+  var flip = outward ? (sign > 0) : (sign < 0);
+  if (flip) m.quad(p1, p4, p3, p2); else m.quad(p1, p2, p3, p4);
+}
+
+/* A horizontal strip at height z covering y in [y0,y1] and its mirror. */
+function yLedge(m, L2, y0, y1, z, up) {
+  if (y1 - y0 < 1e-6) return;
+  for (var s = 0; s < 2; s++) {
+    var a = s ? -y1 : y0, b = s ? -y0 : y1;
+    var p1 = [-L2, a, z], p2 = [L2, a, z], p3 = [L2, b, z], p4 = [-L2, b, z];
+    if (up) m.quad(p1, p2, p3, p4); else m.quad(p1, p4, p3, p2);
+  }
+}
+
+/* ---------- text relief (unchanged) ---------- */
+
+/* Walks the contour forest. Even depths are material, odd depths are the
+   counter-shapes inside them (the hole in an "o", then the dot inside an
+   "@", and so on), each stepping back to the opposite level. */
+function addRelief(mesh, nest, zPlate, depth, raised) {
+  var sgn = raised ? 1 : -1;
+  var zLow = raised ? zPlate : zPlate - depth;
+  var zHigh = raised ? zPlate + depth : zPlate;
+
+  for (var i = 0; i < nest.items.length; i++) {
+    var it = nest.items[i];
+    var zTop = zPlate + (it.depth % 2 === 0 ? sgn * depth : 0);
+    var holes = it.kids.map(function (k) { return nest.items[k].ring; });
+    mesh.cap(it.ring, holes, zTop, true);
+    mesh.wall(it.ring, zLow, zHigh, !raised);
+  }
+}
+
+/* ============================================================
+   Derived dimensions — everything follows from the cable.
+   ============================================================ */
+function derive(P) {
+  var r      = P.cableD / 2 + P.boreClear;      // bore radius
+  var ribW   = Math.max(0.8, P.ribWall);
+  var a1     = r + ribW;                        // rib half-width at its top
+  var ribH   = r + Math.max(0.6, P.ribFloor);   // rib height
+  var tanD   = Math.tan(G.d2r(G.clamp(P.dovetail, 3, 35)));
+  var a0     = Math.max(0.6, a1 - ribH * tanD); // rib half-width at its foot
+  var c      = G.clamp(P.fit, 0.02, 0.8);
+  var slotH  = ribH + c;
+  var roofT  = Math.max(0.8, P.roofT);
+  return {
+    r: r, a0: a0, a1: a1, ribH: ribH, c: c,
+    s0: a0 + c, s1: a1 + c,
+    slotH: slotH,
+    plateH: slotH + r + roofT,
+    baseT: Math.max(0.8, P.baseT),
+    ribTop: Math.max(0.8, P.baseT) + ribH,
+    roofT: roofT
+  };
+}
+
+/* ============================================================
+   Label plate
+   ============================================================ */
+function buildLabel(O, D, P, nest, roots) {
+  var m = new Mesh();
+  var L2 = P.length / 2;
+  var yE = O.endHalf;
+
+  // Void profile: dovetail, a little clearance, then the domed roof.
+  var lv = [{ z: 0, w: D.s0 }, { z: D.ribH, w: D.s1 }, { z: D.slotH, w: D.s1 }];
+  var N = 20;
+  for (var i = 0; i <= N; i++) {
+    var th = Math.PI / 2 * i / N;
+    lv.push({ z: D.slotH + D.r * Math.sin(th), w: D.r * Math.cos(th) });
+  }
+
+  // bottom face — material only outside the dovetail mouth
+  m.cap(G.clipY(O.poly,  D.s0, true),  [], 0, false);
+  m.cap(G.clipY(O.poly, -D.s0, false), [], 0, false);
+
+  // outer sides (the end faces are handled below)
+  m.wallSides(O.poly, L2, 0, D.plateH);
+
+  // the two end faces, as YZ polygons with the slot bitten out of the bottom
+  var face = [[-yE, 0]];
+  for (var a = 0; a < lv.length; a++) face.push([-lv[a].w, lv[a].z]);
+  for (var b = lv.length - 2; b >= 0; b--) face.push([lv[b].w, lv[b].z]);
+  face.push([yE, 0], [yE, D.plateH], [-yE, D.plateH]);
+  face = G.dedupe(face);
+  m.planeYZ(face,  L2, true);
+  m.planeYZ(face, -L2, false);
+
+  // slot walls
+  for (var k = 0; k + 1 < lv.length; k++) {
+    var p = lv[k], q = lv[k + 1];
+    if (Math.abs(q.z - p.z) < 1e-9) continue;      // the roof step, done below
+    yBand(m, L2, p, q, +1, false);
+    yBand(m, L2, p, q, -1, false);
+  }
+  // roof ring, where the slot narrows to the dome
+  yLedge(m, L2, D.r, D.s1, D.slotH, false);
+
+  // top face and lettering
+  m.cap(O.poly, roots, D.plateH, true);
+  if (nest) addRelief(m, nest, D.plateH, P.reliefD, P.raised);
+  return m;
+}
+
+/* ============================================================
+   Base rail
+   ============================================================ */
+function buildBase(O, D, P) {
+  var m = new Mesh();
+  var L2 = P.length / 2;
+  var yE = O.endHalf;
+  var N = 20;
+
+  // slab (the end faces are folded into the YZ face below, so that the
+  // slab, the rib flanks and the cradle all share the same edges there)
+  m.cap(O.poly, [], 0, false);
+  m.wallSides(O.poly, L2, 0, D.baseT);
+  m.cap(G.clipY(O.poly,  D.a0, true),  [], D.baseT, true);
+  m.cap(G.clipY(O.poly, -D.a0, false), [], D.baseT, true);
+
+  // rib flanks (one linear band is exact)
+  yBand(m, L2, { z: D.baseT, w: D.a0 }, { z: D.ribTop, w: D.a1 }, +1, true);
+  yBand(m, L2, { z: D.baseT, w: D.a0 }, { z: D.ribTop, w: D.a1 }, -1, true);
+
+  // rib top, either side of the cradle mouth
+  yLedge(m, L2, D.r, D.a1, D.ribTop, true);
+
+  // cradle: a half-round groove opening upward
+  var prev = null;
+  for (var i = 0; i <= N; i++) {
+    var th = Math.PI / 2 * i / N;
+    var cur = { z: D.ribTop - D.r * Math.cos(th), w: D.r * Math.sin(th) };
+    if (prev && Math.abs(cur.z - prev.z) > 1e-9) {
+      yBand(m, L2, prev, cur, +1, false);
+      yBand(m, L2, prev, cur, -1, false);
+    }
+    prev = cur;
+  }
+
+  // one end face per side: slab, then up over the rib and down the cradle
+  var face = [[-yE, 0], [yE, 0], [yE, D.baseT], [D.a0, D.baseT], [D.a1, D.ribTop]];
+  for (var j = N; j >= 0; j--) {                 // +y side of the cradle, downward
+    var t2 = Math.PI / 2 * j / N;
+    face.push([D.r * Math.sin(t2), D.ribTop - D.r * Math.cos(t2)]);
+  }
+  for (var k = 1; k <= N; k++) {                 // -y side, back up
+    var t3 = Math.PI / 2 * k / N;
+    face.push([-D.r * Math.sin(t3), D.ribTop - D.r * Math.cos(t3)]);
+  }
+  face.push([-D.a1, D.ribTop], [-D.a0, D.baseT], [-yE, D.baseT]);
+  face = G.dedupe(face);
+  m.planeYZ(face,  L2, true);
+  m.planeYZ(face, -L2, false);
+
+  return m;
+}
+
+/* ============================================================
+   Assemble
+   ============================================================ */
+function buildModel(P) {
+  var D = derive(P);
+  // The footprint has to leave room for the dovetail, so it needs to know
+  // how wide the slot gets.
+  P.slotHalf = D.s1;
+  var O = G.buildOutline(P);
+  var warn = [];
+
+  // ---- text on the label's top face ----
+  var margin = G.clamp(P.inset, 0.3, Math.max(0.4, O.hw - O.amp - 0.6));
+  var yHalf = O.hw - O.amp - margin;            // stay inside the waists
+  var xHalf = P.length / 2 - Math.max(margin, O.endR * 0.5);
+  var textRings = null;
+  if (xHalf > 1 && yHalf > 0.4) {
+    try {
+      textRings = root.TextGeom.buildTextRings([P.line1, P.line2], {
+        family: P.family, bold: P.bold, italic: P.italic,
+        sizeMM: P.textH, trackingMM: P.tracking,
+        lineGap: P.lineGap, autoFit: P.autoFit
+      }, { x0: -xHalf, x1: xHalf, y0: -yHalf, y1: yHalf });
+    } catch (e) {
+      warn.push({ kind: 'bad', msg: 'Could not build text outlines: ' + e.message });
+    }
+  } else {
+    warn.push({ kind: 'warn', msg: 'No room for text — widen the plate or reduce the inset.' });
+  }
+
+  if (!P.raised) P.reliefD = Math.min(P.reliefD, D.roofT * 0.6);
+
+  var nest = null, roots = [];
+  if (textRings) {
+    nest = G.nestContours(textRings.rings);
+    roots = nest.items.filter(function (it) { return it.depth === 0; })
+                      .map(function (it) { return it.ring; });
+  }
+
+  var label = buildLabel(O, D, P, nest, roots);
+  var base  = buildBase(O, D, P);
+
+  // ---- lay the pieces out ----
+  var mesh = new Mesh();
+  var gap = 5;
+  if (P.piece === 'label') {
+    mesh.append(label, 0, 0, 0);
+  } else if (P.piece === 'base') {
+    mesh.append(base, 0, 0, 0);
+  } else if (P.layout === 'assembled') {
+    mesh.append(base, 0, 0, 0);
+    mesh.append(label, 0, 0, D.baseT);
+  } else {
+    mesh.append(base,  0, -(O.hw + gap / 2), 0);
+    mesh.append(label, 0,  (O.hw + gap / 2), 0);
+  }
+
+  /* ---- advisory checks ---- */
+  var sideWall = (O.waist - 2 * D.s1) / 2;
+  if (O.widthClamped) {
+    warn.push({ kind: 'warn', msg: 'Width raised to ' + O.W.toFixed(1) + ' mm — a Ø' + P.cableD.toFixed(1) + ' mm cable needs at least that much plate.' });
+  }
+  if (O.endClamped) {
+    warn.push({ kind: 'warn', msg: 'End radius limited to ' + O.endR.toFixed(1) + ' mm so the dovetail still opens on a flat end face.' });
+  }
+  if (O.ampClamped) {
+    warn.push({ kind: 'warn', msg: 'Scallop depth limited to ' + O.amp.toFixed(1) + ' mm so the waists clear the dovetail.' });
+  }
+  if (sideWall < 1.2) {
+    warn.push({ kind: 'warn', msg: 'Only ' + sideWall.toFixed(1) + ' mm of plate beside the slot — widen the plate or reduce the wave.' });
+  }
+  if (D.a1 - D.r < 1.0) {
+    warn.push({ kind: 'warn', msg: 'Rib wall is ' + (D.a1 - D.r).toFixed(1) + ' mm — thin around the cable.' });
+  }
+  if (P.dovetail < 6) {
+    warn.push({ kind: 'warn', msg: 'A dovetail under 6° barely locks; the plate may pull straight off.' });
+  } else if (P.dovetail > 25) {
+    warn.push({ kind: 'warn', msg: 'A dovetail over 25° overhangs steeply and may need slower printing.' });
+  }
+  if (P.fit < 0.12) {
+    warn.push({ kind: 'warn', msg: 'Fit clearance ' + P.fit.toFixed(2) + ' mm is tight — the plate may not slide.' });
+  } else if (P.fit > 0.45) {
+    warn.push({ kind: 'warn', msg: 'Fit clearance ' + P.fit.toFixed(2) + ' mm is loose — the plate may rattle.' });
+  } else {
+    warn.push({ kind: 'ok', msg: 'Ø' + P.cableD.toFixed(1) + ' mm bore, ' + P.dovetail.toFixed(0) +
+      '° dovetail, ' + P.fit.toFixed(2) + ' mm slide clearance.' });
+  }
+  if (P.raised && P.reliefD < 0.4) {
+    warn.push({ kind: 'warn', msg: 'Raised text under 0.4 mm is only two layers — hard to read.' });
+  }
+
+  return {
+    mesh: mesh, label: label, base: base,
+    outline: O, dims: D, text: textRings, warnings: warn,
+    assembledH: D.baseT + D.plateH + (P.raised ? P.reliefD : 0)
+  };
+}
+
+/* ---------- binary STL ---------- */
+
+function toSTL(mesh, name) {
+  var n = mesh.count();
+  var buf = new ArrayBuffer(84 + n * 50);
+  var dv = new DataView(buf);
+  // The 80-byte header is plain ASCII; anything else becomes an underscore.
+  var head = ('Cable Tag Studio - ' + (name || 'tag')).slice(0, 80);
+  for (var i = 0; i < 80; i++) {
+    var code = i < head.length ? head.charCodeAt(i) : 32;
+    dv.setUint8(i, (code >= 32 && code < 127) ? code : 95);
+  }
+  dv.setUint32(80, n, true);
+
+  var p = mesh.p, off = 84;
+  for (var t = 0; t < n; t++) {
+    var o = t * 9;
+    var ax = p[o], ay = p[o + 1], az = p[o + 2];
+    var ux = p[o + 3] - ax, uy = p[o + 4] - ay, uz = p[o + 5] - az;
+    var vx = p[o + 6] - ax, vy = p[o + 7] - ay, vz = p[o + 8] - az;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var l = Math.hypot(nx, ny, nz) || 1;
+    dv.setFloat32(off, nx / l, true);
+    dv.setFloat32(off + 4, ny / l, true);
+    dv.setFloat32(off + 8, nz / l, true);
+    for (var k = 0; k < 9; k++) dv.setFloat32(off + 12 + k * 4, p[o + k], true);
+    dv.setUint16(off + 48, 0, true);
+    off += 50;
+  }
+  return new Blob([buf], { type: 'model/stl' });
+}
+
+/* ASCII STL — same geometry, plain text. Used as a fallback where the host
+   only accepts text file types. */
+function toSTLAscii(mesh, name) {
+  var p = mesh.p, n = mesh.count();
+  var safe = (name || 'tag').replace(/[^A-Za-z0-9_.-]+/g, '_');
+  var out = ['solid ' + safe];
+  // 0.001 mm is far below anything a nozzle resolves, and dropping the
+  // trailing zeros takes a big bite out of a file people have to paste.
+  var f = function (v) { return String(+v.toFixed(3)); };
+  for (var t = 0; t < n; t++) {
+    var o = t * 9;
+    var ax = p[o], ay = p[o + 1], az = p[o + 2];
+    var ux = p[o + 3] - ax, uy = p[o + 4] - ay, uz = p[o + 5] - az;
+    var vx = p[o + 6] - ax, vy = p[o + 7] - ay, vz = p[o + 8] - az;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var l = Math.hypot(nx, ny, nz) || 1;
+    out.push('facet normal ' + f(nx / l) + ' ' + f(ny / l) + ' ' + f(nz / l));
+    out.push('  outer loop');
+    for (var k = 0; k < 3; k++) {
+      out.push('    vertex ' + f(p[o + k * 3]) + ' ' + f(p[o + k * 3 + 1]) + ' ' + f(p[o + k * 3 + 2]));
+    }
+    out.push('  endloop');
+    out.push('endfacet');
+  }
+  out.push('endsolid ' + safe);
+  return out.join('\n');
+}
+
+/* Wavefront OBJ — every slicer reads it, and because vertices are shared it
+   is roughly a quarter the size of ASCII STL. That matters when the only way
+   off a sandboxed page is the clipboard. */
+function toOBJ(mesh, name) {
+  var p = mesh.p, n = p.length / 9;
+  var safe = (name || 'tag').replace(/[^A-Za-z0-9_.-]+/g, '_');
+  var map = Object.create(null), verts = [], idx = new Array(n * 3);
+  for (var i = 0, k = 0; k < n * 3; i += 3, k++) {
+    var x = +p[i].toFixed(3), y = +p[i + 1].toFixed(3), z = +p[i + 2].toFixed(3);
+    var key = x + ',' + y + ',' + z;
+    var id = map[key];
+    if (id === undefined) { verts.push('v ' + x + ' ' + y + ' ' + z); id = verts.length; map[key] = id; }
+    idx[k] = id;
+  }
+  var out = ['# Cable Tag Studio', 'o ' + safe];
+  out.push.apply(out, verts);
+  for (var t = 0; t < n; t++) {
+    out.push('f ' + idx[t * 3] + ' ' + idx[t * 3 + 1] + ' ' + idx[t * 3 + 2]);
+  }
+  return out.join('\n');
+}
+
+root.MeshLib = { Mesh: Mesh, buildModel: buildModel, toSTL: toSTL, toSTLAscii: toSTLAscii, toOBJ: toOBJ };
+})(window);
+
+/* ---------- src/js/viewer.js ---------- */
+/* ============================================================
+   viewer.js — a small WebGL preview. No libraries: one shader,
+   flat-shaded triangles, an orbit camera and a bed grid.
+   World is Z-up, matching the print orientation.
+   ============================================================ */
+(function (root) {
+'use strict';
+
+/* ---------- mat4 ---------- */
+function mul(a, b) {
+  var o = new Float32Array(16);
+  for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) {
+    o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] +
+                   a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  }
+  return o;
+}
+function perspective(fovy, aspect, near, far) {
+  var f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  var o = new Float32Array(16);
+  o[0] = f / aspect; o[5] = f; o[10] = (far + near) * nf; o[11] = -1; o[14] = 2 * far * near * nf;
+  return o;
+}
+function lookAt(eye, tgt, up) {
+  var zx = eye[0] - tgt[0], zy = eye[1] - tgt[1], zz = eye[2] - tgt[2];
+  var zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+  var xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  var xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+  var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+    -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1
+  ]);
+}
+
+var VS = [
+  'attribute vec3 aPos; attribute vec3 aNor;',
+  'uniform mat4 uMVP;',
+  'varying vec3 vN; varying vec3 vP;',
+  'void main(){ vN = aNor; vP = aPos; gl_Position = uMVP * vec4(aPos,1.0); }'
+].join('\n');
+
+var FS = [
+  'precision mediump float;',
+  'varying vec3 vN; varying vec3 vP;',
+  'uniform vec3 uEye; uniform vec3 uColor; uniform float uLit; uniform float uAlpha;',
+  'void main(){',
+  '  if(uLit < 0.5){ gl_FragColor = vec4(uColor, uAlpha); return; }',
+  '  vec3 N = normalize(vN);',
+  '  vec3 V = normalize(uEye - vP);',
+  '  vec3 L1 = normalize(vec3(0.40,-0.72,0.90));',
+  '  vec3 L2 = normalize(vec3(-0.75,0.42,0.30));',
+  '  float d1 = max(dot(N,L1),0.0);',
+  '  float d2 = max(dot(N,L2),0.0);',
+  '  vec3 H = normalize(L1+V);',
+  '  float spec = pow(max(dot(N,H),0.0), 30.0) * 0.28;',
+  '  float rim  = pow(1.0 - max(dot(N,V),0.0), 2.8) * 0.22;',
+  '  vec3 c = uColor * (0.20 + 0.80*d1 + 0.28*d2) + vec3(spec) + vec3(0.32,0.47,0.66)*rim;',
+  '  gl_FragColor = vec4(c, 1.0);',
+  '}'
+].join('\n');
+
+function compile(gl, type, src) {
+  var s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+
+function Viewer(canvas) {
+  this.canvas = canvas;
+  var gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false })
+        || canvas.getContext('experimental-webgl');
+  if (!gl) throw new Error('WebGL is not available in this browser.');
+  this.gl = gl;
+
+  var p = gl.createProgram();
+  gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, VS));
+  gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  this.prog = p;
+  this.loc = {
+    aPos: gl.getAttribLocation(p, 'aPos'),
+    aNor: gl.getAttribLocation(p, 'aNor'),
+    uMVP: gl.getUniformLocation(p, 'uMVP'),
+    uEye: gl.getUniformLocation(p, 'uEye'),
+    uColor: gl.getUniformLocation(p, 'uColor'),
+    uLit: gl.getUniformLocation(p, 'uLit'),
+    uAlpha: gl.getUniformLocation(p, 'uAlpha')
+  };
+
+  this.bufPos = gl.createBuffer();
+  this.bufNor = gl.createBuffer();
+  this.bufWire = gl.createBuffer();
+  this.bufGrid = gl.createBuffer();
+  this.nTris = 0; this.nWire = 0; this.nGrid = 0;
+
+  this.color = [0.86, 0.88, 0.92];
+  this.wire = false;
+  this.yaw = -Math.PI * 0.34;
+  this.pitch = 0.55;
+  this.dist = 90;
+  this.target = [0, 0, 0];
+  this.panX = 0; this.panY = 0;
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+
+  this._bindInput();
+  this._raf = null;
+  var self = this;
+  window.addEventListener('resize', function () { self.draw(); });
+}
+
+Viewer.prototype._bindInput = function () {
+  var self = this, cv = this.canvas;
+  var drag = null;
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  cv.addEventListener('pointerdown', function (e) {
+    cv.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, btn: e.button || (e.ctrlKey ? 2 : 0) };
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.btn === 2 || e.shiftKey) {
+      var k = self.dist * 0.0016;
+      self.panX -= dx * k; self.panY += dy * k;
+    } else {
+      self.yaw -= dx * 0.008;
+      self.pitch = Math.max(-1.5, Math.min(1.5, self.pitch + dy * 0.008));
+    }
+    self.draw();
+  });
+  var end = function (e) { if (drag) { try { cv.releasePointerCapture(e.pointerId); } catch (x) {} } drag = null; };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    self.dist = Math.max(6, Math.min(900, self.dist * Math.exp(e.deltaY * 0.0011)));
+    self.draw();
+  }, { passive: false });
+};
+
+Viewer.prototype.setMesh = function (mesh, frame) {
+  var gl = this.gl;
+  var b = mesh.toBuffers();
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPos);
+  gl.bufferData(gl.ARRAY_BUFFER, b.pos, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.bufNor);
+  gl.bufferData(gl.ARRAY_BUFFER, b.nor, gl.STATIC_DRAW);
+  this.nTris = b.tris;
+
+  // Wireframe overlay: three line segments per triangle.
+  this.nWire = 0;
+  if (b.tris <= 160000) {
+    var w = new Float32Array(b.tris * 18);
+    for (var i = 0, o = 0; i < b.tris; i++) {
+      var s = i * 9;
+      var e = [[0, 3], [3, 6], [6, 0]];
+      for (var k = 0; k < 3; k++) {
+        for (var j = 0; j < 3; j++) w[o++] = b.pos[s + e[k][0] + j];
+        for (var j2 = 0; j2 < 3; j2++) w[o++] = b.pos[s + e[k][1] + j2];
+      }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufWire);
+    gl.bufferData(gl.ARRAY_BUFFER, w, gl.STATIC_DRAW);
+    this.nWire = b.tris * 6;
+  }
+
+  var bb = mesh.bounds();
+  this.bbox = bb;
+  this.target = [(bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2];
+  this._grid(Math.max(bb[3] - bb[0], bb[4] - bb[1]));
+  if (frame) { this.panX = 0; this.panY = 0; this.fit(); }
+  else this.draw();
+};
+
+Viewer.prototype._grid = function (span) {
+  var gl = this.gl;
+  var step = 5;
+  var ext = Math.max(30, Math.ceil((span * 0.9 + 20) / step) * step);
+  var v = [];
+  for (var i = -ext; i <= ext; i += step) {
+    v.push(-ext, i, 0, ext, i, 0);
+    v.push(i, -ext, 0, i, ext, 0);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.bufGrid);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  this.nGrid = v.length / 3;
+};
+
+Viewer.prototype.view = function (name) {
+  if (name === 'iso')  { this.yaw = -Math.PI * 0.34; this.pitch = 0.55; }
+  if (name === 'face') { this.yaw = -Math.PI / 2;    this.pitch = 1.48; }
+  if (name === 'edge') { this.yaw = -Math.PI / 2;    this.pitch = 0.02; }
+  this.panX = 0; this.panY = 0;
+  this.fit();
+};
+
+// Pull the camera back until the whole part is comfortably in frame.
+Viewer.prototype.fit = function () {
+  var bb = this.bbox;
+  if (bb) {
+    var sx = bb[3] - bb[0], sy = bb[4] - bb[1], sz = bb[5] - bb[2];
+    var span = Math.max(sx, sy, sz);
+    var aspect = Math.max(0.35, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
+    // Widen the pull-back when the viewport is narrow, so nothing clips.
+    this.dist = span * (1.5 + 0.9 / Math.min(aspect, 1.9)) + 10;
+  }
+  this.draw();
+};
+
+Viewer.prototype.draw = function () {
+  if (this._raf) return;
+  var self = this;
+  this._raf = requestAnimationFrame(function () { self._raf = null; self._render(); });
+};
+
+Viewer.prototype._render = function () {
+  var gl = this.gl, cv = this.canvas;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = Math.max(1, Math.round(cv.clientWidth * dpr));
+  var h = Math.max(1, Math.round(cv.clientHeight * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.043, 0.055, 0.075, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (!this.nTris) return;
+
+  var cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+  var tgt = [this.target[0] + this.panX, this.target[1] + this.panY, this.target[2]];
+  var eye = [
+    tgt[0] + this.dist * cp * Math.cos(this.yaw),
+    tgt[1] + this.dist * cp * Math.sin(this.yaw),
+    tgt[2] + this.dist * sp
+  ];
+  var proj = perspective(0.72, w / h, Math.max(0.5, this.dist * 0.02), this.dist * 8 + 400);
+  var mvp = mul(proj, lookAt(eye, tgt, [0, 0, 1]));
+
+  gl.useProgram(this.prog);
+  gl.uniformMatrix4fv(this.loc.uMVP, false, mvp);
+  gl.uniform3fv(this.loc.uEye, new Float32Array(eye));
+  gl.uniform1f(this.loc.uAlpha, 1);
+
+  // bed grid
+  if (this.nGrid) {
+    gl.disable(gl.CULL_FACE);
+    gl.uniform1f(this.loc.uLit, 0);
+    gl.uniform3f(this.loc.uColor, 0.14, 0.18, 0.23);
+    this._attr(this.bufGrid, this.bufGrid);
+    gl.drawArrays(gl.LINES, 0, this.nGrid);
+    gl.enable(gl.CULL_FACE);
+  }
+
+  // solid
+  gl.uniform1f(this.loc.uLit, 1);
+  gl.uniform3fv(this.loc.uColor, new Float32Array(this.color));
+  this._attr(this.bufPos, this.bufNor);
+  gl.drawArrays(gl.TRIANGLES, 0, this.nTris * 3);
+
+  // wireframe overlay
+  if (this.wire && this.nWire) {
+    gl.uniform1f(this.loc.uLit, 0);
+    gl.uniform3f(this.loc.uColor, 0.30, 0.64, 1.0);
+    this._attr(this.bufWire, this.bufWire);
+    gl.drawArrays(gl.LINES, 0, this.nWire);
+  }
+};
+
+Viewer.prototype._attr = function (posBuf, norBuf) {
+  var gl = this.gl, L = this.loc;
+  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+  gl.enableVertexAttribArray(L.aPos);
+  gl.vertexAttribPointer(L.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, norBuf);
+  if (L.aNor >= 0) {
+    gl.enableVertexAttribArray(L.aNor);
+    gl.vertexAttribPointer(L.aNor, 3, gl.FLOAT, false, 0, 0);
+  }
+};
+
+root.Viewer = Viewer;
+})(window);
+
+/* ---------- src/js/app.js ---------- */
+/* ============================================================
+   app.js — control panel, state, and the rebuild pipeline.
+   ============================================================ */
+(function () {
+'use strict';
+
+var G = window.Geom, ML = window.MeshLib;
+
+/* ---------- fonts (system faces, so this works offline) ---------- */
+var FONTS = [
+  ['Arial',            'Arial, Helvetica, sans-serif'],
+  ['Arial Black',      '"Arial Black", "Arial Bold", Gadget, sans-serif'],
+  ['Impact',           'Impact, Haettenschweiler, sans-serif'],
+  ['Bahnschrift',      'Bahnschrift, "DIN Condensed", sans-serif'],
+  ['Segoe UI',         '"Segoe UI", system-ui, sans-serif'],
+  ['Verdana',          'Verdana, Geneva, sans-serif'],
+  ['Tahoma',           'Tahoma, Geneva, sans-serif'],
+  ['Trebuchet MS',     '"Trebuchet MS", Helvetica, sans-serif'],
+  ['Georgia',          'Georgia, "Times New Roman", serif'],
+  ['Times New Roman',  '"Times New Roman", Times, serif'],
+  ['Courier New',      '"Courier New", Courier, monospace'],
+  ['Consolas',         'Consolas, "Lucida Console", monospace'],
+  ['Comic Sans MS',    '"Comic Sans MS", cursive']
+];
+
+var CABLES = [
+  ['USB-C', 3.6], ['Lightning', 3.2], ['USB-A', 4.2], ['Micro-USB', 3.4],
+  ['HDMI', 7.4], ['Ethernet', 6.0], ['DisplayPort', 7.0], ['3.5 mm audio', 3.2],
+  ['Laptop charger', 4.6], ['IEC power', 7.2], ['Thick power', 9.0], ['Bundle', 12.0]
+];
+
+var COLORS = [
+  ['#dfe3ea', 'White'], ['#22262d', 'Black'], ['#ff8b3d', 'Orange'],
+  ['#4da3ff', 'Blue'],  ['#ff5f6d', 'Red'],   ['#43d18a', 'Green'],
+  ['#ffd24a', 'Yellow'],['#9aa3b0', 'Grey']
+];
+
+/* ---------- control spec ---------- */
+var SPEC = [
+  { title: 'Label', items: [
+    { id: 'line1', type: 'text', label: 'Line 1', def: 'USB-C' },
+    { id: 'line2', type: 'text', label: 'Line 2', def: '', ph: 'optional' },
+    { id: 'family', type: 'select', label: 'Font', def: FONTS[3][1],
+      options: FONTS.map(function (f) { return { label: f[0], value: f[1] }; }) },
+    { id: 'style', type: 'checks', label: 'Weight', items: [
+      { id: 'bold', label: 'Bold', def: true },
+      { id: 'italic', label: 'Italic', def: false },
+      { id: 'upper', label: 'UPPERCASE', def: false }
+    ] },
+    { id: 'autoFit', type: 'check1', label: 'Fit text to the plate automatically', def: true },
+    { id: 'textH', type: 'range', label: 'Text size', def: 7, min: 2, max: 24, step: 0.1, unit: 'mm',
+      show: function (s) { return !s.autoFit; } },
+    { id: 'tracking', type: 'range', label: 'Letter spacing', def: 0, min: -0.4, max: 3, step: 0.05, unit: 'mm' },
+    { id: 'lineGap', type: 'range', label: 'Line spacing', def: 1.24, min: 0.9, max: 2, step: 0.02, unit: '×',
+      show: function (s) { return !!(s.line2 && s.line2.trim()); } },
+    { id: 'raised', type: 'seg', label: 'Relief', def: true,
+      options: [{ label: 'Raised', value: true }, { label: 'Engraved', value: false }] },
+    { id: 'reliefD', type: 'range', label: 'Relief depth', def: 0.8, min: 0.2, max: 2, step: 0.05, unit: 'mm' },
+    { id: 'inset', type: 'range', label: 'Text inset from edge', def: 1.6, min: 0.4, max: 8, step: 0.1, unit: 'mm' }
+  ] },
+
+  { title: 'Cable & lock', items: [
+    { id: 'cablePreset', type: 'presets', label: 'Common cables', options: CABLES, target: 'cableD' },
+    { id: 'cableD', type: 'range', label: 'Cable diameter', def: 4.2, min: 1.5, max: 20, step: 0.1, unit: 'mm' },
+    { id: 'boreClear', type: 'range', label: 'Bore clearance', def: 0.15, min: 0, max: 1, step: 0.05, unit: 'mm' },
+    { id: 'ribWall', type: 'range', label: 'Rib wall', def: 1.6, min: 0.8, max: 4, step: 0.1, unit: 'mm' },
+    { id: 'dovetail', type: 'range', label: 'Dovetail angle', def: 15, min: 3, max: 35, step: 1, unit: '°' },
+    { id: 'fit', type: 'range', label: 'Slide clearance', def: 0.25, min: 0.05, max: 0.8, step: 0.01, unit: 'mm' },
+    { id: 'lockHint', type: 'hint',
+      text: 'The rib is wider at the top than at its foot, so the plate slides on from the end and cannot lift off. A bigger angle locks harder; more clearance slides more easily.' }
+  ] },
+
+  { title: 'Shape', items: [
+    { id: 'length', type: 'range', label: 'Length', def: 99, min: 25, max: 180, step: 1, unit: 'mm' },
+    { id: 'width', type: 'range', label: 'Width', def: 21.2, min: 10, max: 44, step: 0.2, unit: 'mm' },
+    { id: 'waveCount', type: 'range', label: 'Scallops per edge', def: 6, min: 0, max: 14, step: 1, unit: '' },
+    { id: 'waveAmp', type: 'range', label: 'Scallop depth', def: 2, min: 0, max: 8, step: 0.1, unit: 'mm' },
+    { id: 'endR', type: 'range', label: 'End corner radius', def: 4, min: 0, max: 14, step: 0.2, unit: 'mm' },
+    { id: 'baseT', type: 'range', label: 'Base slab', def: 2, min: 0.8, max: 6, step: 0.1, unit: 'mm' },
+    { id: 'roofT', type: 'range', label: 'Plate roof', def: 1.6, min: 0.8, max: 6, step: 0.1, unit: 'mm' },
+    { id: 'ribFloor', type: 'range', label: 'Rib floor', def: 1.2, min: 0.6, max: 4, step: 0.1, unit: 'mm' },
+    { id: 'shapeHint', type: 'hint',
+      text: 'Set scallops to 0 for plain straight edges. Both long edges scallop together, so the waists line up.' }
+  ] },
+
+  { title: 'Output', items: [
+    { id: 'piece', type: 'seg', label: 'Pieces', def: 'both',
+      options: [{ label: 'Both', value: 'both' }, { label: 'Plate', value: 'label' }, { label: 'Base', value: 'base' }] },
+    { id: 'layout', type: 'seg', label: 'View', def: 'print',
+      options: [{ label: 'Print layout', value: 'print' }, { label: 'Assembled', value: 'assembled' }],
+      show: function (s) { return s.piece === 'both'; } },
+    { id: 'layerH', type: 'range', label: 'Layer height', def: 0.2, min: 0.08, max: 0.32, step: 0.02, unit: 'mm' },
+    { id: 'printHint', type: 'hint', text: '' }
+  ] },
+
+  { title: 'Preview', items: [
+    { id: 'color', type: 'swatches', label: 'Filament colour', def: COLORS[3][0], options: COLORS }
+  ] }
+];
+
+/* ---------- state ---------- */
+var state = {};
+(function seed() {
+  SPEC.forEach(function (g) {
+    g.items.forEach(function (it) {
+      if (it.type === 'checks') it.items.forEach(function (c) { state[c.id] = c.def; });
+      else if (it.def !== undefined) state[it.id] = it.def;
+    });
+  });
+})();
+
+var els = {};   // id -> {row, set}
+var viewer = null, current = null, firstBuild = true;
+
+/* ---------- panel building ---------- */
+function el(tag, cls, txt) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt !== undefined) e.textContent = txt;
+  return e;
+}
+
+function fmt(v, step) {
+  var dp = (step < 0.1) ? 2 : (step < 1 ? 1 : 0);
+  return v.toFixed(dp);
+}
+
+function buildPanel() {
+  var panel = document.getElementById('panel');
+  panel.innerHTML = '';
+  SPEC.forEach(function (g) {
+    var grp = el('div', 'grp');
+    var h = el('h3');
+    h.appendChild(el('span', null, g.title));
+    var ch = el('span', 'chev', '▾');
+    h.appendChild(ch);
+    var body = el('div', 'body');
+    h.addEventListener('click', function () { grp.classList.toggle('closed'); });
+    grp.appendChild(h); grp.appendChild(body);
+    g.items.forEach(function (it) { body.appendChild(makeControl(it)); });
+    panel.appendChild(grp);
+  });
+  refreshVisibility();
+}
+
+function makeControl(it) {
+  var row = el('div', 'row');
+
+  if (it.type === 'text') {
+    row.appendChild(labelRow(it.label));
+    var i = document.createElement('input');
+    i.type = 'text'; i.value = state[it.id]; i.placeholder = it.ph || '';
+    i.addEventListener('input', function () { state[it.id] = i.value; changed(); });
+    row.appendChild(i);
+    els[it.id] = { row: row, set: function (v) { i.value = v; } };
+
+  } else if (it.type === 'select') {
+    row.appendChild(labelRow(it.label));
+    var s = document.createElement('select');
+    it.options.forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = o.value; op.textContent = o.label;
+      op.style.fontFamily = o.value;
+      s.appendChild(op);
+    });
+    s.value = state[it.id];
+    s.addEventListener('change', function () { state[it.id] = s.value; changed(); });
+    row.appendChild(s);
+    els[it.id] = { row: row, set: function (v) { s.value = v; } };
+
+  } else if (it.type === 'range') {
+    var lr = labelRow(it.label);
+    var val = el('span', 'v');
+    val.innerHTML = fmt(state[it.id], it.step) + ' <i>' + it.unit + '</i>';
+    lr.appendChild(val);
+    row.appendChild(lr);
+    var r = document.createElement('input');
+    r.type = 'range'; r.min = it.min; r.max = it.max; r.step = it.step; r.value = state[it.id];
+    r.addEventListener('input', function () {
+      state[it.id] = parseFloat(r.value);
+      val.innerHTML = fmt(state[it.id], it.step) + ' <i>' + it.unit + '</i>';
+      changed();
+    });
+    row.appendChild(r);
+    els[it.id] = { row: row, set: function (v) {
+      r.value = v; val.innerHTML = fmt(v, it.step) + ' <i>' + it.unit + '</i>';
+    } };
+
+  } else if (it.type === 'check1') {
+    row.appendChild(checkbox(it.id, it.label));
+
+  } else if (it.type === 'checks') {
+    row.appendChild(labelRow(it.label));
+    var wrap = el('div', 'checks');
+    it.items.forEach(function (c) { wrap.appendChild(checkbox(c.id, c.label)); });
+    row.appendChild(wrap);
+    els[it.id] = { row: row, set: function () {} };
+
+  } else if (it.type === 'seg') {
+    row.appendChild(labelRow(it.label));
+    var seg = el('div', 'seg');
+    var btns = it.options.map(function (o) {
+      var b = el('button', state[it.id] === o.value ? 'on' : '', o.label);
+      b.addEventListener('click', function () {
+        state[it.id] = o.value;
+        btns.forEach(function (x, k) { x.className = (it.options[k].value === o.value) ? 'on' : ''; });
+        changed();
+      });
+      seg.appendChild(b);
+      return b;
+    });
+    row.appendChild(seg);
+    els[it.id] = { row: row, set: function (v) {
+      btns.forEach(function (x, k) { x.className = (it.options[k].value === v) ? 'on' : ''; });
+    } };
+
+  } else if (it.type === 'presets') {
+    row.appendChild(labelRow(it.label));
+    var grid = el('div', 'preset-grid');
+    it.options.forEach(function (o) {
+      var b = document.createElement('button');
+      b.innerHTML = o[0] + ' <i>' + o[1].toFixed(1) + '</i>';
+      b.addEventListener('click', function () {
+        state[it.target] = o[1];
+        els[it.target].set(o[1]);
+        changed();
+      });
+      grid.appendChild(b);
+    });
+    row.appendChild(grid);
+    els[it.id] = { row: row, set: function () {} };
+
+  } else if (it.type === 'swatches') {
+    row.appendChild(labelRow(it.label));
+    var sw = el('div', 'checks');
+    it.options.forEach(function (o) {
+      var b = document.createElement('button');
+      b.title = o[1];
+      b.style.cssText = 'width:26px;height:26px;border-radius:7px;cursor:pointer;background:' + o[0] +
+                        ';border:2px solid ' + (state[it.id] === o[0] ? '#4da3ff' : 'transparent');
+      b.addEventListener('click', function () {
+        state[it.id] = o[0];
+        Array.prototype.forEach.call(sw.children, function (c, k) {
+          c.style.borderColor = (it.options[k][0] === o[0]) ? '#4da3ff' : 'transparent';
+        });
+        applyColor();
+      });
+      sw.appendChild(b);
+    });
+    row.appendChild(sw);
+    els[it.id] = { row: row, set: function () {} };
+
+  } else if (it.type === 'hint') {
+    var hp = el('div', 'hint', it.text);
+    row.appendChild(hp);
+    els[it.id] = { row: row, set: function (v) { hp.innerHTML = v; } };
+  }
+
+  if (it.id) row.dataset.id = it.id;
+  return row;
+}
+
+function labelRow(text) {
+  var l = el('div', 'lab');
+  l.appendChild(el('span', null, text));
+  return l;
+}
+
+function checkbox(id, label) {
+  var w = el('label', 'chk' + (state[id] ? ' on' : ''));
+  var i = document.createElement('input');
+  i.type = 'checkbox'; i.checked = !!state[id];
+  w.appendChild(i);
+  w.appendChild(el('span', 'box'));
+  w.appendChild(el('span', null, label));
+  i.addEventListener('change', function () {
+    state[id] = i.checked;
+    w.className = 'chk' + (i.checked ? ' on' : '');
+    changed();
+  });
+  els[id] = { row: w, set: function (v) {
+    i.checked = !!v; w.className = 'chk' + (v ? ' on' : '');
+  } };
+  return w;
+}
+
+function refreshVisibility() {
+  SPEC.forEach(function (g) {
+    g.items.forEach(function (it) {
+      if (!it.show || !els[it.id]) return;
+      els[it.id].row.classList.toggle('hide', !it.show(state));
+    });
+  });
+}
+
+/* ---------- rebuild ---------- */
+var pending = null;
+function changed() {
+  refreshVisibility();
+  writeHash();
+  if (pending) clearTimeout(pending);
+  document.getElementById('busy').classList.add('on');
+  pending = setTimeout(function () { pending = null; rebuild(); }, 90);
+}
+
+function exportParams() {
+  var P = Object.assign({}, state);
+  if (P.upper) { P.line1 = (P.line1 || '').toUpperCase(); P.line2 = (P.line2 || '').toUpperCase(); }
+  return P;
+}
+
+function rebuild() {
+  var t0 = performance.now();
+  var P = exportParams();
+
+  var model;
+  try {
+    model = ML.buildModel(P);
+  } catch (e) {
+    document.getElementById('busy').classList.remove('on');
+    notes([{ kind: 'bad', msg: 'Build failed: ' + e.message }]);
+    console.error(e);
+    return;
+  }
+  current = model;
+
+  applyColor();
+  if (viewer) viewer.setMesh(model.mesh, firstBuild);
+  firstBuild = false;
+
+  var ms = performance.now() - t0;
+  updateStats(model, ms);
+  notes(model.warnings);
+  document.getElementById('busy').classList.remove('on');
+}
+
+function applyColor() {
+  var c = state.color || '#dfe3ea';
+  var r = parseInt(c.slice(1, 3), 16) / 255;
+  var g2 = parseInt(c.slice(3, 5), 16) / 255;
+  var b = parseInt(c.slice(5, 7), 16) / 255;
+  if (viewer) { viewer.color = [r, g2, b]; viewer.draw(); }
+}
+
+function updateStats(model, ms) {
+  var b = model.mesh.bounds();
+  var sx = b[3] - b[0], sy = b[4] - b[1], sz = b[5] - b[2];
+  document.getElementById('hudDim').textContent =
+    sx.toFixed(1) + ' × ' + sy.toFixed(1) + ' × ' + sz.toFixed(1) + ' mm';
+
+  var volMM3 = model.mesh.volume();
+  var lenM = volMM3 / (Math.PI * Math.pow(1.75 / 2, 2)) / 1000;
+  var grams = volMM3 / 1000 * 1.24;
+
+  var D = model.dims, O = model.outline;
+  var rows = [
+    ['Footprint', state.length.toFixed(0) + ' × ' + O.W.toFixed(1) + ' mm'],
+    ['Waist', O.waist.toFixed(1) + ' mm'],
+    ['Cable bore', (D.r * 2).toFixed(2) + ' mm'],
+    ['Plate / base', D.plateH.toFixed(2) + ' / ' + D.ribTop.toFixed(2) + ' mm'],
+    ['Assembled', model.assembledH.toFixed(2) + ' mm tall'],
+    ['Volume', (volMM3 / 1000).toFixed(2) + ' cm³'],
+    ['Filament', lenM.toFixed(2) + ' m · ' + grams.toFixed(1) + ' g'],
+    ['Triangles', model.mesh.count().toLocaleString()],
+    ['Rebuild', ms.toFixed(0) + ' ms']
+  ];
+  var html = '<h4>' + (state.piece === 'base' ? 'Base rail' :
+                       state.piece === 'label' ? 'Label plate' : 'Both pieces') + '</h4>';
+  rows.forEach(function (r) {
+    html += '<div class="s"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>';
+  });
+  document.getElementById('stats').innerHTML = html;
+
+  // Printing hint
+  var lh = state.layerH;
+  var layer = Math.round(D.plateH / lh) + 1;
+  var txt = 'Print both pieces flat, exactly as laid out — the base rib points up, the plate has its text up. ' +
+            'No supports: the dovetail leans ' + state.dovetail.toFixed(0) + '° off vertical and the cradle is an open groove. ' +
+            'The plate’s slot roof bridges about ' + (D.s1 - D.r).toFixed(1) + ' mm on each side.';
+  if (state.raised) {
+    txt += '<br><br><b>Two-colour trick:</b> on the plate, insert a filament change before <b>layer ' + layer +
+           '</b> (Z&nbsp;=&nbsp;' + D.plateH.toFixed(2) + '&nbsp;mm) and the lettering prints in a second colour.';
+  } else {
+    txt += '<br><br>Engraved text reads best in a dark filament with a paint pen rubbed into the pocket.';
+  }
+  txt += '<br><br><b>To fit:</b> lay the cable in the base cradle, then slide the plate on from either end.';
+  if (els.printHint) els.printHint.set(txt);
+}
+
+function notes(list) {
+  var box = document.getElementById('notes');
+  box.innerHTML = '';
+  (list || []).slice(0, 4).forEach(function (n) {
+    var d = el('div', 'note ' + n.kind, n.msg);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- saving the STL ----------
+   Run from a file or a normal web server, a plain download link is all it
+   takes. Inside the claude.ai artifact viewer the page cannot download on
+   its own, so we hand the file to the host instead — and if it refuses the
+   .stl extension, fall back to the same model as ASCII text. */
+function toast(msg, kind) {
+  var box = document.getElementById('notes');
+  var d = el('div', 'note ' + (kind || 'ok'), msg);
+  box.insertBefore(d, box.firstChild);
+  setTimeout(function () { if (d.parentNode) d.remove(); }, 7000);
+}
+
+function stlName() {
+  var base = (state.line1 || 'cable-tag').replace(/[^A-Za-z0-9\-_ ]+/g, '').trim().replace(/\s+/g, '-');
+  var suffix = state.piece === 'label' ? '-plate' : state.piece === 'base' ? '-base' : '';
+  return (base || 'cable-tag') + '-' + state.cableD.toFixed(1) + 'mm' + suffix;
+}
+
+function linkDownload(blob, filename) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+var lastExport = null;              // { mesh, base }
+var copyFmt = 'obj';
+
+function sizeLabel(chars) {
+  return chars < 1048576 ? Math.round(chars / 1024) + ' KB of text'
+                         : (chars / 1048576).toFixed(2) + ' MB of text';
+}
+
+function renderCopy() {
+  if (!lastExport) return;
+  var text = copyFmt === 'obj' ? ML.toOBJ(lastExport.mesh, lastExport.base)
+                               : ML.toSTLAscii(lastExport.mesh, lastExport.base);
+  var name = lastExport.base + '.' + copyFmt;
+  document.getElementById('copyName').textContent = name;
+  document.getElementById('copySize').textContent = sizeLabel(text.length);
+  document.getElementById('copyText').value = text;
+  window.__copyName = name;
+}
+
+/* Hand the model over as text. Used on the shared page, where the viewer
+   sandbox makes every kind of direct download inert. */
+function copyDialog(mesh, base, why) {
+  lastExport = { mesh: mesh, base: base };
+  document.getElementById('copyWhy').textContent = why;
+  renderCopy();
+  document.getElementById('copyModal').classList.add('on');
+}
+
+async function saveSTL() {
+  if (!current) return;
+  var base = stlName();
+  // Export always uses the print layout — the assembled view overlaps the
+  // two solids, which is fine to look at but wrong to slice.
+  var out = current;
+  if (state.piece === 'both' && state.layout === 'assembled') {
+    try { out = ML.buildModel(Object.assign({}, exportParams(), { layout: 'print' })); }
+    catch (e) { out = current; }
+  }
+
+  // If the page granted us a save channel, use it.
+  var host = null;
+  try {
+    if (typeof claude !== 'undefined' && claude && typeof claude.use === 'function') {
+      host = await claude.use('downloads');
+    }
+  } catch (e) { host = null; }
+
+  // Otherwise work out whether a download can actually happen. Embedded in
+  // someone else's frame (the shared artifact) or running from an opaque
+  // data: document, the browser drops downloads on the floor — so there we
+  // put the model on the page instead of shipping a button that does nothing.
+  // Opened from disk, or hosted on an ordinary site, downloads work fine.
+  if (!host) {
+    var sandboxed;
+    try { sandboxed = (window.self !== window.top); }
+    catch (e) { sandboxed = true; }                 // cross-origin parent
+    if (location.protocol === 'data:' || location.protocol === 'blob:') sandboxed = true;
+    // Very old iOS ignores the download attribute and just navigates to the
+    // blob, losing the file. Treat that as sandboxed too.
+    if (!('download' in document.createElement('a'))) sandboxed = true;
+
+    if (!sandboxed) {
+      linkDownload(ML.toSTL(out.mesh, base), base + '.stl');
+      return;
+    }
+    copyDialog(out.mesh, base,
+      'This shared page isn’t allowed to write files to your computer, so here is ' +
+      'the finished model as text. It is complete and ready to slice.');
+    return;
+  }
+
+  var blob = ML.toSTL(out.mesh, base);
+
+  try {
+    await host.save({ filename: base + '.stl', data: blob });
+    toast('Saved ' + base + '.stl', 'ok');
+  } catch (err) {
+    var code = err && err.code;
+    if (code === 'declined') return;
+    if (code === 'rejected_extension' || code === 'extension_not_enabled') {
+      try {
+        // .stl is not on the artifact viewer's allowlist, so this is the
+        // normal path when running hosted — not a rare fallback.
+        await host.save({ filename: base + '.stl.txt', data: ML.toSTLAscii(out.mesh, base) });
+        toast('Saved as ' + base + '.stl.txt — rename it to .stl and it slices normally. ' +
+              '(The hosted viewer can only save text files; the standalone index.html ' +
+              'writes a smaller binary .stl directly.)', 'warn');
+      } catch (e2) {
+        if (e2 && e2.code !== 'declined') {
+          toast('Could not save here. Open the standalone index.html to export the STL.', 'bad');
+        }
+      }
+      return;
+    }
+    if (code === 'too_large') {
+      toast('Model is too large to save from this viewer — shorten the text or open the standalone file.', 'bad');
+      return;
+    }
+    toast('Could not save the STL (' + (code || 'unknown') + ').', 'bad');
+  }
+}
+
+/* ---------- share link ---------- */
+function writeHash() {
+  try {
+    var s = JSON.stringify(state);
+    history.replaceState(null, '', '#' + btoa(unescape(encodeURIComponent(s))));
+  } catch (e) { /* ignore */ }
+}
+
+function readHash() {
+  if (!location.hash || location.hash.length < 4) return false;
+  try {
+    var s = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
+    Object.keys(s).forEach(function (k) { if (k in state) state[k] = s[k]; });
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- toolbar ---------- */
+function wireToolbar() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
+    b.addEventListener('click', function () { if (viewer) viewer.view(b.dataset.view); });
+  });
+  var wireBtn = document.getElementById('btnWire');
+  wireBtn.addEventListener('click', function () {
+    if (!viewer) return;
+    viewer.wire = !viewer.wire;
+    wireBtn.classList.toggle('on', viewer.wire);
+    viewer.draw();
+  });
+
+  // Only relabel where a download genuinely cannot happen, so the button
+  // never promises something the browser will silently drop.
+  var framed;
+  try { framed = (window.self !== window.top); } catch (e) { framed = true; }
+  if (framed || location.protocol === 'data:' || location.protocol === 'blob:' ||
+      !('download' in document.createElement('a'))) {
+    document.getElementById('btnStl').textContent = 'Get model';
+  }
+  document.getElementById('btnStl').addEventListener('click', function () { saveSTL(); });
+
+  document.getElementById('copyClose').addEventListener('click', function () {
+    document.getElementById('copyModal').classList.remove('on');
+    document.getElementById('copyText').value = '';        // let the string go
+  });
+  document.getElementById('copyModal').addEventListener('click', function (e) {
+    if (e.target === this) document.getElementById('copyClose').click();
+  });
+  [].forEach.call(document.querySelectorAll('#copyFmt button'), function (b) {
+    b.addEventListener('click', function () {
+      copyFmt = b.dataset.fmt;
+      [].forEach.call(document.querySelectorAll('#copyFmt button'), function (o) {
+        o.classList.toggle('on', o === b);
+      });
+      renderCopy();
+    });
+  });
+  document.getElementById('copyBtn').addEventListener('click', async function () {
+    var ta = document.getElementById('copyText'), ok = false;
+    try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) { ok = false; }
+    if (!ok) {                                             // older / stricter viewers
+      try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    }
+    if (ok) toast('Copied. Paste into a text editor and save as ' + (window.__copyName || 'tag.obj'), 'ok');
+    else { ta.focus(); ta.select(); toast('The text is now selected — press Ctrl+C (⌘C) to copy it.', 'warn'); }
+  });
+
+  document.getElementById('btnShare').addEventListener('click', function (e) {
+    writeHash();
+    var btn = e.currentTarget, old = btn.textContent;
+    var done = function (ok) {
+      btn.textContent = ok ? 'Copied!' : 'Link is in the address bar';
+      setTimeout(function () { btn.textContent = old; }, 1600);
+    };
+    if (navigator.clipboard && location.protocol !== 'file:') {
+      navigator.clipboard.writeText(location.href).then(function () { done(true); }, function () { done(false); });
+    } else { done(false); }
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function () {
+    SPEC.forEach(function (g) {
+      g.items.forEach(function (it) {
+        if (it.type === 'checks') it.items.forEach(function (c) { state[c.id] = c.def; if (els[c.id]) els[c.id].set(c.def); });
+        else if (it.def !== undefined) { state[it.id] = it.def; if (els[it.id]) els[it.id].set(it.def); }
+      });
+    });
+    buildPanel();
+    applyColor();
+    changed();
+  });
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  readHash();
+
+  // Controls first: if the 3D preview cannot start (old GPU, WebGL blocked,
+  // software rendering disabled) the tool must still be usable for export.
+  buildPanel();
+  wireToolbar();
+
+  try {
+    viewer = new window.Viewer(document.getElementById('gl'));
+  } catch (e) {
+    viewer = null;
+    var warn = document.createElement('div');
+    warn.className = 'glfail';
+    warn.innerHTML = '<b>3D preview unavailable</b><br>' +
+      (e && e.message ? e.message : 'WebGL could not start.') +
+      '<br>Everything else still works — set your options and press ' +
+      document.getElementById('btnStl').textContent + '.';
+    document.getElementById('stage').appendChild(warn);
+  }
+  applyColor();
+
+  // Make sure the chosen face is actually loaded before we trace glyphs.
+  var ready = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  ready.then(function () { rebuild(); }, function () { rebuild(); });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+
+</script>
+</body>
+</html>
