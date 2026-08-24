@@ -1317,7 +1317,10 @@ function buildModel(P) {
   return {
     mesh: mesh, label: label, base: base,
     outline: O, dims: D, text: textRings, warnings: warn,
-    assembledH: D.baseT + D.plateH + (P.raised ? P.reliefD : 0)
+    assembledH: D.baseT + D.plateH + (P.raised ? P.reliefD : 0),
+    // Bed footprint of the exported arrangement, which is the print layout
+    // even while the assembled view is on screen.
+    printBox: [P.length, P.piece === 'both' ? 2 * O.W + gap : O.W]
   };
 }
 
@@ -1507,7 +1510,9 @@ function Viewer(canvas) {
   this.bufNor = gl.createBuffer();
   this.bufWire = gl.createBuffer();
   this.bufGrid = gl.createBuffer();
-  this.nTris = 0; this.nWire = 0; this.nGrid = 0;
+  this.bufBed = gl.createBuffer();
+  this.nTris = 0; this.nWire = 0; this.nGrid = 0; this.nBed = 0;
+  this.bedX = 256; this.bedY = 256;
 
   this.color = [0.86, 0.88, 0.92];
   this.wire = false;
@@ -1587,23 +1592,43 @@ Viewer.prototype.setMesh = function (mesh, frame) {
   var bb = mesh.bounds();
   this.bbox = bb;
   this.target = [(bb[0] + bb[3]) / 2, (bb[1] + bb[4]) / 2, (bb[2] + bb[5]) / 2];
-  this._grid(Math.max(bb[3] - bb[0], bb[4] - bb[1]));
+  if (!this.nGrid) this._grid();
   if (frame) { this.panX = 0; this.panY = 0; this.fit(); }
   else this.draw();
 };
 
-Viewer.prototype._grid = function (span) {
+/* The grid IS the build plate: a 10 mm rule inside the bed rectangle, with
+   the bed edge drawn separately so it reads as a boundary. */
+Viewer.prototype.setBed = function (x, y) {
+  this.bedX = x; this.bedY = y;
+  this._grid();
+  this.draw();
+};
+
+Viewer.prototype._grid = function () {
   var gl = this.gl;
-  var step = 5;
-  var ext = Math.max(30, Math.ceil((span * 0.9 + 20) / step) * step);
+  var hx = (this.bedX || 256) / 2, hy = (this.bedY || 256) / 2;
+  var step = 10;
   var v = [];
-  for (var i = -ext; i <= ext; i += step) {
-    v.push(-ext, i, 0, ext, i, 0);
-    v.push(i, -ext, 0, i, ext, 0);
+  for (var x = step; x < hx; x += step) {
+    v.push(x, -hy, 0, x, hy, 0);
+    v.push(-x, -hy, 0, -x, hy, 0);
   }
+  for (var y = step; y < hy; y += step) {
+    v.push(-hx, y, 0, hx, y, 0);
+    v.push(-hx, -y, 0, hx, -y, 0);
+  }
+  v.push(-hx, 0, 0, hx, 0, 0);          // centre lines
+  v.push(0, -hy, 0, 0, hy, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, this.bufGrid);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
   this.nGrid = v.length / 3;
+
+  var e = [ -hx,-hy,0,  hx,-hy,0,   hx,-hy,0,  hx,hy,0,
+             hx, hy,0, -hx, hy,0,  -hx, hy,0, -hx,-hy,0 ];
+  gl.bindBuffer(gl.ARRAY_BUFFER, this.bufBed);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(e), gl.STATIC_DRAW);
+  this.nBed = e.length / 3;
 };
 
 Viewer.prototype.view = function (name) {
@@ -1659,13 +1684,18 @@ Viewer.prototype._render = function () {
   gl.uniform3fv(this.loc.uEye, new Float32Array(eye));
   gl.uniform1f(this.loc.uAlpha, 1);
 
-  // bed grid
+  // build plate: faint 10 mm rule, then the bed edge
   if (this.nGrid) {
     gl.disable(gl.CULL_FACE);
     gl.uniform1f(this.loc.uLit, 0);
     gl.uniform3f(this.loc.uColor, 0.14, 0.18, 0.23);
     this._attr(this.bufGrid, this.bufGrid);
     gl.drawArrays(gl.LINES, 0, this.nGrid);
+    if (this.nBed) {
+      gl.uniform3f(this.loc.uColor, 0.30, 0.40, 0.52);
+      this._attr(this.bufBed, this.bufBed);
+      gl.drawArrays(gl.LINES, 0, this.nBed);
+    }
     gl.enable(gl.CULL_FACE);
   }
 
@@ -1724,6 +1754,41 @@ var FONTS = [
   ['Consolas',         'Consolas, "Lucida Console", monospace'],
   ['Comic Sans MS',    '"Comic Sans MS", cursive']
 ];
+
+/* Bed sizes in mm. Where a family shares a plate they are grouped, and the
+   figure is the usable print area the vendor quotes. */
+var PRINTERS = [
+  ['Bambu Lab A1 mini',        180, 180],
+  ['Bambu Lab A1 / P1 / X1',   256, 256],
+  ['Bambu Lab H2D',            350, 320],
+  ['Prusa MINI+',              180, 180],
+  ['Prusa MK3S+ / MK4',        250, 210],
+  ['Prusa XL',                 360, 360],
+  ['Creality Ender 3 / V3',    220, 220],
+  ['Creality K1 / K1C',        220, 220],
+  ['Creality K1 Max',          300, 300],
+  ['Elegoo Neptune 4 / Pro',   225, 225],
+  ['Elegoo Neptune 4 Plus',    320, 320],
+  ['Elegoo Neptune 4 Max',     420, 420],
+  ['Elegoo Centauri Carbon',   256, 256],
+  ['Snapmaker A250',           230, 250],
+  ['Snapmaker A350',           320, 350],
+  ['Snapmaker Artisan',        400, 400],
+  ['Anycubic Kobra 3',         250, 250],
+  ['Voron 2.4 (350)',          350, 350]
+];
+
+/* How many copies of a w x d footprint fit on the plate, trying both
+   orientations. Keeps clear of the edges and leaves a gap between parts. */
+function perPlate(w, d, bedX, bedY) {
+  var edge = 5, gap = 5;
+  var ux = bedX - 2 * edge, uy = bedY - 2 * edge;
+  function grid(a, b) {
+    if (a > ux || b > uy) return 0;
+    return Math.floor((ux + gap) / (a + gap)) * Math.floor((uy + gap) / (b + gap));
+  }
+  return Math.max(grid(w, d), grid(d, w));
+}
 
 var CABLES = [
   ['USB-C', 3.6], ['Lightning', 3.2], ['USB-A', 4.2], ['Micro-USB', 3.4],
@@ -1793,6 +1858,14 @@ var SPEC = [
       show: function (s) { return s.piece === 'both'; } },
     { id: 'layerH', type: 'range', label: 'Layer height', def: 0.2, min: 0.08, max: 0.32, step: 0.02, unit: 'mm' },
     { id: 'printHint', type: 'hint', text: '' }
+  ] },
+
+  { title: 'Printer', items: [
+    { id: 'printer', type: 'printers', label: 'Machine', options: PRINTERS },
+    { id: 'bedX', type: 'range', label: 'Bed width', def: 256, min: 80, max: 600, step: 5, unit: 'mm' },
+    { id: 'bedY', type: 'range', label: 'Bed depth', def: 256, min: 80, max: 600, step: 5, unit: 'mm' },
+    { id: 'bedHint', type: 'hint',
+      text: 'The grid in the preview is your actual build plate. Capacity assumes a 5 mm margin at the edges and 5 mm between copies.' }
   ] },
 
   { title: 'Preview', items: [
@@ -1916,6 +1989,29 @@ function makeControl(it) {
       btns.forEach(function (x, k) { x.className = (it.options[k].value === v) ? 'on' : ''; });
     } };
 
+  } else if (it.type === 'printers') {
+    row.appendChild(labelRow(it.label));
+    var sel = document.createElement('select');
+    it.options.forEach(function (p, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = p[0] + ' — ' + p[1] + ' × ' + p[2] + ' mm';
+      sel.appendChild(o);
+    });
+    var custom = document.createElement('option');
+    custom.value = 'custom';
+    custom.textContent = 'Custom size…';
+    sel.appendChild(custom);
+    sel.addEventListener('change', function () {
+      if (sel.value === 'custom') return;          // leave the sliders as they are
+      var p = it.options[+sel.value];
+      state.bedX = p[1]; state.bedY = p[2];
+      els.bedX.set(p[1]); els.bedY.set(p[2]);
+      changed();
+    });
+    row.appendChild(sel);
+    els[it.id] = { row: row, sel: sel, set: function () {} };
+
   } else if (it.type === 'presets') {
     row.appendChild(labelRow(it.label));
     var grid = el('div', 'preset-grid');
@@ -2005,6 +2101,18 @@ function changed() {
   pending = setTimeout(function () { pending = null; rebuild(); }, 90);
 }
 
+/* Keep the machine dropdown honest when the bed sliders are moved by hand
+   or restored from a shared link. */
+function syncPrinterSelect() {
+  var c = els.printer;
+  if (!c || !c.sel) return;
+  var m = -1;
+  for (var i = 0; i < PRINTERS.length; i++) {
+    if (PRINTERS[i][1] === state.bedX && PRINTERS[i][2] === state.bedY) { m = i; break; }
+  }
+  c.sel.value = m < 0 ? 'custom' : String(m);
+}
+
 function exportParams() {
   var P = Object.assign({}, state);
   if (P.upper) { P.line1 = (P.line1 || '').toUpperCase(); P.line2 = (P.line2 || '').toUpperCase(); }
@@ -2027,7 +2135,21 @@ function rebuild() {
   current = model;
 
   applyColor();
-  if (viewer) viewer.setMesh(model.mesh, firstBuild);
+  if (viewer) {
+    if (viewer.bedX !== state.bedX || viewer.bedY !== state.bedY) {
+      viewer.bedX = state.bedX; viewer.bedY = state.bedY;
+      viewer._grid();
+    }
+    viewer.setMesh(model.mesh, firstBuild);
+  }
+  syncPrinterSelect();
+
+  var box = model.printBox;
+  if (perPlate(box[0], box[1], state.bedX, state.bedY) === 0) {
+    model.warnings.push({ kind: 'bad', msg: 'Too big for the ' + state.bedX + ' × ' +
+      state.bedY + ' mm plate (needs ' + box[0].toFixed(0) + ' × ' + box[1].toFixed(0) +
+      ' mm) — shorten it or print the pieces separately.' });
+  }
   firstBuild = false;
 
   var ms = performance.now() - t0;
@@ -2055,6 +2177,12 @@ function updateStats(model, ms) {
   var grams = volMM3 / 1000 * 1.24;
 
   var D = model.dims, O = model.outline;
+
+  // What actually goes on the plate is the print-layout footprint, even when
+  // the assembled view is showing.
+  var fp = current.printBox || [sx, sy];
+  var fits = perPlate(fp[0], fp[1], state.bedX, state.bedY);
+
   var rows = [
     ['Footprint', state.length.toFixed(0) + ' × ' + O.W.toFixed(1) + ' mm'],
     ['Waist', O.waist.toFixed(1) + ' mm'],
@@ -2064,7 +2192,11 @@ function updateStats(model, ms) {
     ['Volume', (volMM3 / 1000).toFixed(2) + ' cm³'],
     ['Filament', lenM.toFixed(2) + ' m · ' + grams.toFixed(1) + ' g'],
     ['Triangles', model.mesh.count().toLocaleString()],
-    ['Rebuild', ms.toFixed(0) + ' ms']
+    ['Rebuild', ms.toFixed(0) + ' ms'],
+    ['Plate', state.bedX + ' × ' + state.bedY + ' mm'],
+    ['Per plate', fits > 0
+      ? fits + (state.piece === 'both' ? (fits === 1 ? ' set' : ' sets') : (fits === 1 ? ' piece' : ' pieces'))
+      : 'does not fit']
   ];
   var html = '<h4>' + (state.piece === 'base' ? 'Base rail' :
                        state.piece === 'label' ? 'Label plate' : 'Both pieces') + '</h4>';
